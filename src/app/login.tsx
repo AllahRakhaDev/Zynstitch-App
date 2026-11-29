@@ -1,66 +1,106 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useFormik } from 'formik';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
-import { Button, Text, TextInput } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Button, HelperText, Text, TextInput } from 'react-native-paper';
 
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { PasswordField } from '@/components/shared/PasswordField';
+import { PinField } from '@/components/shared/PinField';
+import { SupportContact } from '@/components/shared/SupportContact';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import { useSnackbar } from '@/providers/SnackbarProvider';
+import { isAccessDeniedCode } from '@/utils/account';
 import { getLoginSchema } from '@/validators/auth.validations';
 
 export default function LoginScreen() {
   const { t } = useTranslation('users');
-  const { signIn } = useSession();
-  const { showSuccess, showError } = useSnackbar();
+  const colors = useTheme();
+  const { signIn, signOutReason } = useSession();
+  const { showSuccess } = useSnackbar();
+  // Error from the last sign-in attempt (i18n key) and whether it is an account denial.
+  const [loginError, setLoginError] = useState<{ message: string; denied: boolean } | null>(null);
+
+  // A denial from this attempt wins; otherwise show why the backend ended the last session.
+  const banner = loginError ?? (signOutReason ? { message: signOutReason, denied: true } : null);
 
   const formik = useFormik({
-    initialValues: { email: '', password: '' },
+    initialValues: { phone: '', pin: '' },
     validationSchema: getLoginSchema(t),
     onSubmit: async (values, helpers) => {
+      setLoginError(null);
       const result = await signIn(values);
+      helpers.setSubmitting(false);
       if (!result.success) {
-        showError(result.message);
-        helpers.setSubmitting(false);
+        setLoginError({
+          message: result.message || 'login.messages.unexpectedError',
+          denied: isAccessDeniedCode(result.code),
+        });
+        return;
+      }
+      // Support reset the PIN: the owner must choose a new one before anything else.
+      if (result.mustChangePin) {
+        router.replace('/set-pin');
         return;
       }
       showSuccess(result.message);
-      helpers.setSubmitting(false);
       router.replace('/');
     },
   });
 
   return (
     <AuthScreen title={t('login.title')}>
-      <TextInput
-        mode="outlined"
-        label={t('login.fields.email')}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={formik.values.email}
-        onChangeText={formik.handleChange('email')}
-        onBlur={formik.handleBlur('email')}
-        error={formik.touched.email && Boolean(formik.errors.email)}
-      />
-      {formik.touched.email && formik.errors.email ? (
-        <Text style={styles.error}>{formik.errors.email}</Text>
+      {banner ? (
+        <View
+          style={[styles.banner, { backgroundColor: colors.errorContainer, borderColor: colors.error }]}
+          accessibilityRole="alert"
+        >
+          <Text variant="bodyMedium" style={{ color: colors.error }}>
+            {t(banner.message, { defaultValue: banner.message })}
+          </Text>
+          {banner.denied ? <SupportContact compact /> : null}
+        </View>
       ) : null}
 
-      <PasswordField
-        label={t('login.fields.password')}
-        value={formik.values.password}
-        onChangeText={formik.handleChange('password')}
-        onBlur={formik.handleBlur('password')}
-        error={formik.touched.password && Boolean(formik.errors.password)}
-      />
-      {formik.touched.password && formik.errors.password ? (
-        <Text style={styles.error}>{formik.errors.password}</Text>
-      ) : null}
+      <View>
+        <TextInput
+          mode="outlined"
+          label={t('login.fields.phone')}
+          placeholder={t('login.placeholders.phone')}
+          keyboardType="phone-pad"
+          inputMode="tel"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={16}
+          style={styles.ltr}
+          value={formik.values.phone}
+          onChangeText={formik.handleChange('phone')}
+          onBlur={formik.handleBlur('phone')}
+          error={formik.touched.phone && Boolean(formik.errors.phone)}
+        />
+        <HelperText type="error" visible={Boolean(formik.touched.phone && formik.errors.phone)}>
+          {formik.errors.phone}
+        </HelperText>
+      </View>
 
-      <Link href="/forgot-password" style={styles.link}>
-        {t('login.actions.forgotPassword')}
-      </Link>
+      <View>
+        <PinField
+          label={t('login.fields.pin')}
+          textContentType="password"
+          value={formik.values.pin}
+          onChangeText={formik.handleChange('pin')}
+          onBlur={formik.handleBlur('pin')}
+          onSubmitEditing={() => formik.handleSubmit()}
+          error={formik.touched.pin && Boolean(formik.errors.pin)}
+        />
+        <HelperText type="error" visible={Boolean(formik.touched.pin && formik.errors.pin)}>
+          {formik.errors.pin}
+        </HelperText>
+      </View>
 
       <Button
         mode="contained"
@@ -71,20 +111,33 @@ export default function LoginScreen() {
       >
         {t('login.actions.submit')}
       </Button>
+
+      <View style={styles.forgot}>
+        <Text variant="bodySmall" style={{ color: colors.textSecondary, textAlign: 'center' }}>
+          {t('login.messages.forgotPin')}
+        </Text>
+        <SupportContact compact />
+      </View>
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  error: {
-    color: '#b3261e',
-    marginTop: -8,
+  banner: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+    gap: Spacing.two,
   },
-  link: {
-    alignSelf: 'flex-end',
-    color: '#1565c0',
+  ltr: {
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
   submit: {
     paddingVertical: 4,
+  },
+  forgot: {
+    gap: Spacing.two,
+    alignItems: 'center',
   },
 });

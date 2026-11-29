@@ -1,50 +1,40 @@
-import { deleteOrder, fetchAllCustomers, fetchAllMeasurements, fetchAllOrders, saveOrder } from '@/api';
-import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
-import { useExportJob } from '@/hooks/use-export-job';
-import type { ICustomer } from '@/types/customer.types';
-import type { IOrder } from '@/types/orders.types';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
+
+import { deleteOrder, fetchAllOrders, saveOrder } from '@/api';
+import { CollectionTableScreen, TableActionButton, type DateRange } from '@/components/shared/CollectionTableScreen';
+import { useExportJob } from '@/hooks/use-export-job';
+import { useLookupData } from '@/hooks/use-lookup-data';
+import type { IOrder, OrderStatus } from '@/types/orders.types';
+import { addDaysToInput, todayInput } from '@/utils/format';
 import { getWhatsAppUrl } from '@/utils/whatsapp';
 
-const defaultOrderDate = new Date().toISOString().slice(0, 10);
-const defaultDueDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const ORDER_STATUSES: OrderStatus[] = ['pending', 'in_progress', 'completed', 'delivered'];
 
-/** Compares calendar days only, so a due date on the order day is allowed (same rule as the website). */
-const toDayValue = (value: unknown) => {
-  const date = new Date(String(value ?? ''));
-  return Number.isNaN(date.getTime()) ? null : Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-};
+/** Remaining amount the customer still has to pay. */
+const withBalance = <T extends Record<string, unknown>>(order: T) => ({
+  ...order,
+  balance: Math.max(0, Number(order.price ?? 0) - Number(order.advancePaid ?? 0)),
+});
 
 export default function OrdersScreen() {
   const { t } = useTranslation('orders');
   const exportJob = useExportJob('orders');
-  const [customers, setCustomers] = useState<ICustomer[]>([]);
-  const [measurements, setMeasurements] = useState<{ label: string; value: string }[]>([]);
+  const { customers, measurements } = useLookupData({ measurements: true });
 
-  useEffect(() => {
-    (async () => {
-      const [custResp, measResp] = await Promise.all([
-        fetchAllCustomers(0, 100),
-        fetchAllMeasurements(0, 100),
-      ]);
-
-      if (custResp.success && custResp.data) {
-        setCustomers(custResp.data.customers);
-      }
-      if (measResp.success && measResp.data) {
-        setMeasurements(measResp.data.measurements.map((m) => ({ label: m.measurementName, value: m._id ?? '' })));
-      }
-    })();
-  }, []);
-
-  const loadOrders = async (search: string) => {
-    const response = await fetchAllOrders(0, 50, search ? { search } : undefined);
+  const loadOrders = async (search: string, status: string, page: number, pageSize: number, due: DateRange | null) => {
+    const filters: Record<string, string> = {};
+    if (search) filters.search = search;
+    if (status) filters.status = status;
+    if (due) {
+      filters.dueFrom = due.from;
+      filters.dueTo = due.to;
+    }
+    const response = await fetchAllOrders(page, pageSize, filters);
     return {
       success: response.success,
       message: t(response.message, { defaultValue: response.message }),
-      items: response.data?.orders ?? [],
+      items: (response.data?.orders ?? []).map((order) => withBalance(order as unknown as Record<string, unknown>)),
       total: response.data?.total ?? 0,
     };
   };
@@ -54,37 +44,43 @@ export default function OrdersScreen() {
       title={t('title')}
       singularTitle={t('singularTitle')}
       entity="orders"
-      initialData={[]}
+      showBack={false}
       onExport={exportJob}
       canRefresh
       loadRows={loadOrders}
+      titleKey="customerName"
+      subtitleKey="orderNumber"
+      statusKey="status"
+      filters={ORDER_STATUSES.map((status) => ({ label: t(`status.${status}`), value: status }))}
+      dateFilter={{ label: t('filters.dueDate') }}
       renderExtraActions={(row) => {
         const url = getWhatsAppUrl(String(row.customerPhone ?? ''), String(row.customerName ?? ''));
         if (!url) return null;
         return (
           <TableActionButton
             icon="whatsapp"
-            iconColor="#25D366"
+            iconColor="#1da851"
+            containerColor="#e6f7ec"
             accessibilityLabel="WhatsApp"
-            onPress={(e: any) => {
-              e?.stopPropagation?.();
-              void Linking.openURL(url);
-            }}
+            onPress={() => void Linking.openURL(url)}
           />
         );
       }}
       saveRowRemote={async (values, existing) => {
         const price = Number(values.price || 0);
         const advancePaid = Number(values.advancePaid || 0);
+        if (!Number.isFinite(price) || !Number.isFinite(advancePaid) || price < 0 || advancePaid < 0) {
+          return { success: false, message: t('form.validation.priceRequired'), data: null };
+        }
         if (advancePaid > price) {
           return { success: false, message: t('serviceMessages.advanceExceedsPrice'), data: null };
         }
-        const orderDay = toDayValue(values.orderDate || defaultOrderDate);
-        const dueDay = toDayValue(values.dueDate || defaultDueDate);
-        if (orderDay === null || dueDay === null) {
-          return { success: false, message: t('form.validation.orderDateRequired'), data: null };
+        const orderDate = String(values.orderDate || todayInput());
+        const dueDate = String(values.dueDate || addDaysToInput(7));
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(orderDate) || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+          return { success: false, message: t('form.validation.invalidDate'), data: null };
         }
-        if (dueDay < orderDay) {
+        if (dueDate < orderDate) {
           return { success: false, message: t('form.validation.dueDateAfterOrderDate'), data: null };
         }
 
@@ -92,16 +88,20 @@ export default function OrdersScreen() {
           _id: typeof existing?._id === 'string' ? existing._id : undefined,
           customerId: String(values.customerId ?? ''),
           measurementId: values.measurementId ? String(values.measurementId) : null,
-          // Assigned by the server on create (ORD-YYYY-NNNN), unchanged on edit.
+          // The order number is assigned by the server on create (ORD-YYYY-NNNN) and never changes.
           price,
           advancePaid,
-          status: String(values.status || 'pending') as any,
-          orderDate: String(values.orderDate || defaultOrderDate),
-          dueDate: String(values.dueDate || defaultDueDate),
+          status: (String(values.status || 'pending') as OrderStatus),
+          orderDate,
+          dueDate,
           notes: String(values.notes ?? '').trim(),
         };
         const response = await saveOrder(order);
-        return { success: response.success, message: t(response.message, { defaultValue: response.message }), data: response.data };
+        return {
+          success: response.success,
+          message: t(response.message, { defaultValue: response.message }),
+          data: response.data ? withBalance(response.data as unknown as Record<string, unknown>) : null,
+        };
       }}
       deleteRowRemote={async (id) => {
         const response = await deleteOrder(id);
@@ -113,53 +113,52 @@ export default function OrdersScreen() {
           label: t('modal.fields.customer'),
           type: 'select',
           required: true,
-          options: customers.map(c => ({ label: c.name, value: c._id ?? '' })),
+          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: c.phone })),
         },
         {
           key: 'measurementId',
           label: t('modal.fields.measurementOptional'),
           type: 'select',
-          options: measurements,
+          getOptions: (values) =>
+            measurements
+              .filter((m) => !values.customerId || m.customerId === values.customerId)
+              .map((m) => ({ label: m.measurementName, value: m._id ?? '', description: m.customerName })),
+          helper: t('modal.measurementHint'),
         },
+        { key: 'price', label: t('modal.fields.price'), type: 'number', required: true, helper: t('modal.priceHint') },
+        { key: 'advancePaid', label: t('modal.fields.advancePaid'), type: 'number', defaultValue: '0' },
         {
           key: 'status',
           label: t('modal.fields.status'),
           type: 'select',
           required: true,
           defaultValue: 'pending',
-          options: [
-            { label: t('status.pending'), value: 'pending' },
-            { label: t('status.in_progress'), value: 'in_progress' },
-            { label: t('status.completed'), value: 'completed' },
-            { label: t('status.delivered'), value: 'delivered' },
-          ],
+          options: ORDER_STATUSES.map((status) => ({ label: t(`status.${status}`), value: status })),
         },
-        { key: 'price', label: t('modal.fields.price'), type: 'number', required: true },
-        { key: 'advancePaid', label: t('modal.fields.advancePaid'), type: 'number', required: true, defaultValue: '0' },
-        { key: 'orderDate', label: t('modal.fields.orderDate'), type: 'date', required: true, defaultValue: defaultOrderDate },
-        { key: 'dueDate', label: t('modal.fields.dueDate'), type: 'date', required: true, defaultValue: defaultDueDate },
-        { key: 'notes', label: t('modal.fields.notes'), type: 'text' },
+        { key: 'orderDate', label: t('modal.fields.orderDate'), type: 'date', required: true, defaultValue: todayInput() },
+        { key: 'dueDate', label: t('modal.fields.dueDate'), type: 'date', required: true, defaultValue: addDaysToInput(7) },
+        { key: 'notes', label: t('modal.fields.notes'), type: 'multiline' },
       ]}
       columns={[
-        { key: 'orderNumber', label: t('table.orderNumber'), width: 140 },
-        { key: 'customerName', label: t('table.customerName'), width: 150 },
-        { key: 'customerPhone', label: t('table.customerPhone'), width: 140 },
-        { key: 'price', label: t('table.price'), width: 100 },
-        { key: 'advancePaid', label: t('table.advancePaid'), width: 110 },
-        { key: 'status', label: t('table.status'), width: 125 },
-        { key: 'orderDate', label: t('table.orderDate'), width: 130 },
-        { key: 'dueDate', label: t('table.dueDate'), width: 130 },
-        { key: 'notes', label: t('table.notes'), width: 180 },
+        { key: 'customerName', label: t('table.customerName') },
+        { key: 'orderNumber', label: t('table.orderNumber') },
+        { key: 'status', label: t('table.status') },
+        { key: 'dueDate', label: t('table.dueDate'), format: 'date' },
+        { key: 'price', label: t('table.price'), format: 'money' },
+        { key: 'advancePaid', label: t('table.advancePaid'), format: 'money' },
+        { key: 'balance', label: t('table.balance'), format: 'money' },
+        { key: 'orderDate', label: t('table.orderDate'), format: 'date', hideInCard: true },
+        { key: 'customerPhone', label: t('table.customerPhone'), hideInCard: true },
+        { key: 'notes', label: t('table.notes'), hideInCard: true },
       ]}
       prepareRow={(values) => {
         const customer = customers.find((item) => item._id === values.customerId);
-        return {
+        return withBalance({
           ...values,
-          customerName: customer?.name ?? '',
-          customerPhone: customer?.phone ?? '',
-        };
+          customerName: values.customerName ?? customer?.name ?? '',
+          customerPhone: values.customerPhone ?? customer?.phone ?? '',
+        });
       }}
     />
   );
 }
-

@@ -35,35 +35,46 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider>
-        <AuthProvider>
+      {/* AuthProvider sits outside ThemeProvider (which holds Paper's Portal host), so
+          anything drawn in a Portal (PDF page, full-screen forms) can read the session. */}
+      <AuthProvider>
+        <ThemeProvider>
           <SnackbarProvider>
             <RootNavigator />
           </SnackbarProvider>
-        </AuthProvider>
-      </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }
 
 function RootNavigator() {
-  const { session, isLoading } = useSession();
+  const { session, isLoading, mustChangePin, signOutReason } = useSession();
   const { t } = useTranslation('common');
 
   if (isLoading) {
     return <LoadingScreen message={t('startingApp')} />;
   }
 
+  const signedIn = !!session;
+  // A user signed out by the backend (blocked, suspended, access expired) lands on
+  // the login screen, which shows the reason; everyone else signed out sees welcome.
+  const signedOutHref = signOutReason ? '/login' : '/welcome';
+
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session} redirectTo="/">
+      {/* Redirecting signed-out users to "/" here looped forever, because "/" is the
+          dashboard inside this same protected group. */}
+      <Stack.Protected guard={signedIn && !mustChangePin} redirectTo={signedIn ? '/set-pin' : signedOutHref}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!session} redirectTo="/">
+      {/* Support reset the PIN: nothing else is reachable until a new PIN is set. */}
+      <Stack.Protected guard={signedIn && mustChangePin} redirectTo={signedIn ? '/' : signedOutHref}>
+        <Stack.Screen name="set-pin" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn} redirectTo={mustChangePin ? '/set-pin' : '/'}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
-        <Stack.Screen name="forgot-password" />
-        <Stack.Screen name="reset-password" />
       </Stack.Protected>
     </Stack>
   );

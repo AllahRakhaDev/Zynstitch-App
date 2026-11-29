@@ -1,52 +1,37 @@
-import { deleteMeasurement, fetchAllCustomers, fetchAllMeasurements, saveMeasurement } from '@/api';
-import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
-import { useExportJob } from '@/hooks/use-export-job';
-import type { ICustomer } from '@/types/customer.types';
-import type { IMeasurement } from '@/types/measurements.types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { deleteMeasurement, fetchAllMeasurements, saveMeasurement } from '@/api';
+import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
+import { useExportJob } from '@/hooks/use-export-job';
+import { useLookupData } from '@/hooks/use-lookup-data';
 import { useSession } from '@/providers/AuthProvider';
-import { useSnackbar } from '@/providers/SnackbarProvider';
-import { downloadMeasurementPdf } from '@/utils/measurementPdf';
+import type { IMeasurement } from '@/types/measurements.types';
+import { todayInput } from '@/utils/format';
+import { MeasurementPdfSheet } from '@/components/measurements/MeasurementPdfSheet';
+
+const SIZE_FIELDS = [
+  'kameezLength',
+  'sleeveLength',
+  'shoulderWidth',
+  'neck',
+  'chest',
+  'waist',
+  'bottomWidth',
+  'shalwarLength',
+  'bottomOpening',
+  'cuff',
+] as const;
 
 export default function MeasurementsScreen() {
   const { t } = useTranslation('measurements');
   const exportJob = useExportJob('measurements');
-  const [customers, setCustomers] = useState<ICustomer[]>([]);
-  const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
+  const { customers } = useLookupData();
+  const [pdfMeasurement, setPdfMeasurement] = useState<IMeasurement | null>(null);
   const { user } = useSession();
-  const { showError } = useSnackbar();
 
-  const downloadPdf = async (row: Record<string, unknown>) => {
-    const id = String(row._id ?? '');
-    setPdfBusyId(id);
-    try {
-      await downloadMeasurementPdf(
-        row as unknown as IMeasurement,
-        user?.companyName || user?.name || '',
-        t('downloadPdf.action'),
-      );
-    } catch {
-      showError(t('downloadPdf.failed'));
-    } finally {
-      setPdfBusyId(null);
-    }
-  };
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-  useEffect(() => {
-    (async () => {
-      const response = await fetchAllCustomers(0, 100);
-      if (response.success && response.data) {
-        setCustomers(response.data.customers);
-      }
-    })();
-  }, []);
-
-  const loadMeasurements = async (search: string) => {
-    const response = await fetchAllMeasurements(0, 50, search ? { search } : undefined);
+  const loadMeasurements = async (search: string, _filter: string, page: number, pageSize: number) => {
+    const response = await fetchAllMeasurements(page, pageSize, search ? { search } : undefined);
     return {
       success: response.success,
       message: t(response.message, { defaultValue: response.message }),
@@ -56,18 +41,21 @@ export default function MeasurementsScreen() {
   };
 
   return (
+    <>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
       entity="measurements"
-      initialData={[]}
       onExport={exportJob}
+      titleKey="customerName"
+      subtitleKey="measurementName"
       renderExtraActions={(row) => (
         <TableActionButton
           icon="file-pdf-box"
+          iconColor="#c62828"
+          containerColor="#fdecea"
           accessibilityLabel={t('downloadPdf.action')}
-          disabled={pdfBusyId === String(row._id ?? '')}
-          onPress={() => void downloadPdf(row)}
+          onPress={() => setPdfMeasurement(row as unknown as IMeasurement)}
         />
       )}
       canRefresh
@@ -75,10 +63,11 @@ export default function MeasurementsScreen() {
       saveRowRemote={async (values, existing) => {
         // Same rule as the website: new measurements are dated today or later;
         // on edit an unchanged (older) date is kept, a changed one must be today or later.
+        const today = todayInput();
         const selectedDate = String(values.measurementDate ?? '').slice(0, 10);
         const originalDate = String(existing?.measurementDate ?? '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
-          return { success: false, message: t('validation.required'), data: null };
+          return { success: false, message: t('validation.invalidDate'), data: null };
         }
         if (selectedDate !== originalDate && selectedDate < today) {
           return { success: false, message: t('validation.dateFutureOnly'), data: null };
@@ -99,27 +88,16 @@ export default function MeasurementsScreen() {
         return { success: response.success, message: t(response.message, { defaultValue: response.message }), data: response.data };
       }}
       fields={[
-        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true },
         {
           key: 'customerId',
           label: t('form.customer'),
           type: 'select',
           required: true,
-          options: customers.map((c) => ({ label: c.name, value: c._id ?? '' })),
+          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: c.phone })),
         },
-        { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: today },
-        ...[
-          'kameezLength',
-          'sleeveLength',
-          'shoulderWidth',
-          'neck',
-          'chest',
-          'waist',
-          'bottomWidth',
-          'shalwarLength',
-          'bottomOpening',
-          'cuff',
-        ].map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const })),
+        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint') },
+        { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: todayInput() },
+        ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const })),
         {
           key: 'collarStyle',
           label: t('form.fields.collarStyle'),
@@ -135,25 +113,32 @@ export default function MeasurementsScreen() {
         { key: 'hasChestPocket', label: t('form.fields.hasChestPocket'), type: 'toggle' },
         { key: 'hasSidePockets', label: t('form.fields.hasSidePockets'), type: 'toggle' },
         { key: 'hasShalwarPocket', label: t('form.fields.hasShalwarPocket'), type: 'toggle' },
-        { key: 'notes', label: t('form.notes'), type: 'text' },
+        { key: 'notes', label: t('form.notes'), type: 'multiline' },
       ]}
       columns={[
-        { key: 'measurementName', label: t('table.measurementName'), width: 180 },
-        { key: 'customerName', label: t('table.customerName'), width: 150 },
-        { key: 'customerPhone', label: t('table.phone'), width: 140 },
-        { key: 'measurementDate', label: t('table.measurementDate'), width: 130 },
-        { key: 'chest', label: t('form.fields.chest'), width: 100 },
-        { key: 'waist', label: t('form.fields.waist'), width: 100 },
-        { key: 'notes', label: t('table.notes'), width: 180 },
+        { key: 'customerName', label: t('table.customerName') },
+        { key: 'measurementName', label: t('table.measurementName') },
+        { key: 'customerPhone', label: t('table.phone') },
+        { key: 'measurementDate', label: t('table.measurementDate'), format: 'date' },
+        { key: 'kameezLength', label: t('form.fields.kameezLength') },
+        { key: 'chest', label: t('form.fields.chest') },
+        { key: 'notes', label: t('table.notes'), hideInCard: true },
       ]}
       prepareRow={(values) => {
         const customer = customers.find((item) => item._id === values.customerId);
         return {
           ...values,
-          customerName: customer?.name ?? '',
-          customerPhone: customer?.phone ?? '',
+          customerName: values.customerName ?? customer?.name ?? '',
+          customerPhone: values.customerPhone ?? customer?.phone ?? '',
         };
       }}
     />
+    <MeasurementPdfSheet
+      key={pdfMeasurement?._id ?? 'closed'}
+      measurement={pdfMeasurement}
+      shopName={user?.companyName || user?.name || ''}
+      onClose={() => setPdfMeasurement(null)}
+    />
+    </>
   );
 }

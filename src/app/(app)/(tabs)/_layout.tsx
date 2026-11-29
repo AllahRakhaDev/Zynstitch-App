@@ -10,9 +10,10 @@ import { useTranslation } from 'react-i18next';
 import { BOTTOM_TABS, getMenuItemLabelKey, getMoreMenuSections, type AppMenuActionItem } from '@/constants/menu';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ShopLogo } from '@/components/shared/ShopLogo';
 import { useSession } from '@/providers/AuthProvider';
 import { useThemeMode } from '@/providers/ThemeProvider';
-import { ROLES } from '@/types/users.types';
+import { formatPhone } from '@/utils/account';
 
 export const unstable_settings = {
   initialRouteName: 'index',
@@ -30,7 +31,7 @@ export default function AppTabsLayout() {
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [drawerProgress] = useState(() => new Animated.Value(0));
   const drawerWidth = Math.min(screenWidth * 0.8, 320);
-  const moreSections = getMoreMenuSections(user?.role ?? ROLES.ADMIN);
+  const moreSections = getMoreMenuSections();
 
   useEffect(() => {
     if (!drawerVisible) return;
@@ -45,10 +46,19 @@ export default function AppTabsLayout() {
   const optionsFor = (item: (typeof BOTTOM_TABS)[number], more = false) => ({
     title: t(`sidebar.${item.label}`),
     tabBarAccessibilityLabel: t(`sidebar.${item.label}`),
-    tabBarLabel: ({ focused }: { focused: boolean }) =>
-      focused || (more && drawerVisible) ? (
-        <Text style={[styles.activeLabel, { color: colors.primary }]}>{t(`sidebar.${item.label}`)}</Text>
-      ) : null,
+    // Labels always visible: icons alone are hard to recognise for many users.
+    tabBarLabel: ({ focused }: { focused: boolean }) => (
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.tabLabelText,
+          { color: focused || (more && drawerVisible) ? colors.primary : colors.textSecondary },
+          (focused || (more && drawerVisible)) && styles.tabLabelActive,
+        ]}
+      >
+        {t(`sidebar.${item.label}`)}
+      </Text>
+    ),
     tabBarIcon: ({ focused, size }: { focused: boolean; size: number }) => (
       <MaterialCommunityIcons
         name={item.icon}
@@ -94,7 +104,7 @@ export default function AppTabsLayout() {
           tabBarItemStyle: styles.tabItem,
           tabBarLabelStyle: styles.tabLabel,
           tabBarStyle: {
-            height: 62 + insets.bottom,
+            height: 66 + insets.bottom,
             paddingTop: 6,
             paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 8 : 6),
             backgroundColor: colors.surface,
@@ -162,13 +172,16 @@ export default function AppTabsLayout() {
           >
             <SafeAreaView edges={['top', 'bottom']} style={styles.drawerSafeArea}>
             <View style={styles.drawerHeader}>
-              <View>
-                <Text variant="titleLarge" style={{ color: colors.primary, fontWeight: '800' }}>
-                  Zynstitch
+              <View style={styles.drawerBrand}>
+                <ShopLogo size={44} />
+                <View style={styles.drawerBrandCopy}>
+                <Text variant="titleLarge" numberOfLines={1} style={{ color: colors.primary, fontWeight: '800' }}>
+                  {user?.companyName || 'Zynstitch'}
                 </Text>
                 <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
                   {t('common:workspaceNavigation')}
                 </Text>
+                </View>
               </View>
               <Pressable
                 accessibilityRole="button"
@@ -190,7 +203,7 @@ export default function AppTabsLayout() {
               <View style={styles.accountCopy}>
                 <Text variant="titleSmall">{user?.name ?? t('common:user')}</Text>
                 <Text variant="bodySmall" numberOfLines={1} style={{ color: colors.textSecondary }}>
-                  {user?.email}
+                  {formatPhone(user?.phone)}
                 </Text>
               </View>
             </View>
@@ -271,9 +284,12 @@ const styles = StyleSheet.create({
   tabLabel: {
     marginTop: 2,
   },
-  activeLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+  tabLabelText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  tabLabelActive: {
+    fontWeight: '700',
   },
   modalRoot: {
     flex: 1,
@@ -297,6 +313,17 @@ const styles = StyleSheet.create({
   },
   drawerSafeArea: {
     flex: 1,
+  },
+  drawerBrand: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minWidth: 0,
+  },
+  drawerBrandCopy: {
+    flex: 1,
+    minWidth: 0,
   },
   drawerHeader: {
     minHeight: 76,

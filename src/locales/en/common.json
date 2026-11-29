@@ -88,5 +88,32 @@
   },
   "recordsCount": "{{shown}} of {{total}} records",
   "searchEntity": "Search {{title}}",
-  "loadingEntity": "Loading {{title}}…"
+  "loadingEntity": "Loading {{title}}…",
+  "fieldRequired": "{{field}} is required.",
+  "retry": "Retry",
+  "all": "All",
+  "loadMore": "Load more",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "inDays": "In {{count}} days",
+  "dateHint": "Type a date (YYYY-MM-DD) or tap a shortcut below",
+  "tapToChoose": "Tap to choose",
+  "none": "None",
+  "noMatches": "No matches found",
+  "readyToDeliver": "Ready to deliver",
+  "workInHand": "Work in hand",
+  "quickActions": "Quick actions",
+  "newOrder": "New order",
+  "newCustomer": "New customer",
+  "newMeasurement": "New measurement",
+  "dueOn": "Due {{date}}",
+  "jobEntity": {
+    "customers": "Customers",
+    "orders": "Orders",
+    "measurements": "Measurements"
+  },
+  "pickDate": "Pick a date",
+  "anyDate": "Any date",
+  "next7Days": "Next 7 days",
+  "done": "Done"
 }

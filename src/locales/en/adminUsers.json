@@ -17,8 +17,7 @@
   "runJobsCron": "Run Jobs Cron",
   "runJobsCronRunning": "Running...",
   "role": {
-    "ADMIN": "Admin",
-    "SUPER_ADMIN": "Super Admin"
+    "ADMIN": "Admin"
   },
   "status": {
     "ACTIVE": "Active",

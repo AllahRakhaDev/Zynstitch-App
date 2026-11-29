@@ -6,25 +6,22 @@ import { deleteJob, fetchJobs, getJobDownloadUrl } from '@/api';
 import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
 import { useSnackbar } from '@/providers/SnackbarProvider';
 
-function formatDate(value?: string) {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
 export default function JobsScreen() {
   const { t } = useTranslation('jobs');
   const { showSuccess, showError } = useSnackbar();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const loadJobs = async (search: string) => {
-    const response = await fetchJobs(0, 50, search ? { search } : undefined);
+  const loadJobs = async (search: string, status: string, page: number, pageSize: number) => {
+    const filters: Record<string, string> = {};
+    if (search) filters.search = search;
+    if (status) filters.status = status;
+    const response = await fetchJobs(page, pageSize, filters);
     return {
       success: response.success,
       message: t(response.message, { defaultValue: response.message }),
       items: (response.data?.jobs ?? []).map((job) => ({
         ...job,
-        createdAtLabel: formatDate(job.createdAt),
+        entityLabel: t(`common:jobEntity.${job.entity}`, { defaultValue: String(job.entity) }),
       })),
       total: response.data?.total ?? 0,
     };
@@ -52,7 +49,6 @@ export default function JobsScreen() {
       title={t('title')}
       singularTitle={t('singularTitle')}
       entity="jobs"
-      initialData={[]}
       loadRows={loadJobs}
       deleteRowRemote={async (id) => {
         const response = await deleteJob(id);
@@ -68,6 +64,8 @@ export default function JobsScreen() {
         return (
           <TableActionButton
             icon="download-outline"
+            iconColor="#2e7d32"
+            containerColor="#e8f5e9"
             disabled={downloadingId === id}
             accessibilityLabel={t('serviceMessages.downloadStarted')}
             onPress={() => void download(id)}
@@ -77,12 +75,16 @@ export default function JobsScreen() {
       fields={[]}
       columns={[
         { key: 'fileName', label: t('table.fileName'), width: 220 },
-        { key: 'entity', label: t('table.entity') },
+        { key: 'entityLabel', label: t('table.entity') },
         { key: 'status', label: t('table.status') },
-        { key: 'createdAtLabel', label: t('table.createdAt'), width: 200 },
+        { key: 'createdAt', label: t('table.createdAt'), format: 'datetime' },
         { key: 'error', label: t('table.error'), width: 200 },
       ]}
+      filters={(['PROCESSING', 'COMPLETED', 'FAILED'] as const).map((status) => ({ label: t(`status.${status}`), value: status }))}
+      titleKey="fileName"
+      subtitleKey="entityLabel"
       canAdd={false}
+      canView={false}
       canExport={false}
       canEdit={false}
       canRefresh

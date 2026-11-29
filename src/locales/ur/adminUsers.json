@@ -1,54 +1,53 @@
 {
-  "title": "صارفین",
-  "singularTitle": "صارف",
+  "title": "یوزرز",
+  "singularTitle": "یوزر",
   "breadcrumb": {
     "home": "ہوم",
-    "users": "صارفین"
+    "users": "یوزرز"
   },
   "table": {
     "name": "نام",
     "email": "ای میل",
-    "role": "کردار",
+    "role": "رول",
     "companyName": "کمپنی کا نام",
-    "status": "حیثیت",
-    "actions": "اعمال"
+    "status": "اسٹیٹس",
+    "actions": "ایکشن"
   },
-  "addUser": "صارف شامل کریں",
-  "runJobsCron": "جابز کرون چلائیں",
+  "addUser": "یوزر شامل کریں",
+  "runJobsCron": "ایکسپورٹ فائلیں ابھی بنائیں",
   "runJobsCronRunning": "چل رہا ہے...",
   "role": {
-    "ADMIN": "ایڈمن",
-    "SUPER_ADMIN": "سپر ایڈمن"
+    "ADMIN": "ایڈمن"
   },
   "status": {
-    "ACTIVE": "فعال",
-    "BLOCKED": "مسدود"
+    "ACTIVE": "ایکٹو",
+    "BLOCKED": "بلاک"
   },
   "filters": {
     "search": {
-      "label": "صارف تلاش کریں",
+      "label": "یوزر تلاش کریں",
       "placeholder": "نام، ای میل یا کمپنی سے تلاش کریں"
     },
     "role": {
-      "label": "کردار",
-      "all": "تمام کردار"
+      "label": "رول",
+      "all": "تمام رول"
     },
     "status": {
-      "label": "حیثیت",
-      "all": "تمام حیثیتیں"
+      "label": "اسٹیٹس",
+      "all": "تمام اسٹیٹس"
     }
   },
   "modal": {
-    "createTitle": "صارف شامل کریں",
-    "updateTitle": "صارف اپ ڈیٹ کریں",
+    "createTitle": "یوزر شامل کریں",
+    "updateTitle": "یوزر اپ ڈیٹ کریں",
     "fields": {
       "name": "نام",
       "email": "ای میل",
       "password": "پاس ورڈ",
       "passwordOptional": "پاس ورڈ (موجودہ برقرار رکھنے کے لیے خالی چھوڑیں)",
-      "role": "کردار",
+      "role": "رول",
       "companyName": "کمپنی کا نام",
-      "status": "حیثیت"
+      "status": "اسٹیٹس"
     },
     "errors": {
       "invalidEmail": "ای میل درست نہیں ہے",
@@ -59,34 +58,34 @@
       "update": "اپ ڈیٹ",
       "creating": "بنایا جا رہا ہے...",
       "updating": "اپ ڈیٹ ہو رہا ہے...",
-      "cancel": "منسوخ",
+      "cancel": "کینسل",
       "showPassword": "پاس ورڈ دکھائیں",
       "hidePassword": "پاس ورڈ چھپائیں"
     }
   },
   "confirmDeleteModal": {
-    "title": "صارف حذف کریں",
-    "message": "کیا آپ واقعی اس صارف کو حذف کرنا چاہتے ہیں؟",
+    "title": "یوزر ڈیلیٹ کریں",
+    "message": "کیا آپ واقعی اس یوزر کو ڈیلیٹ کرنا چاہتے ہیں؟",
     "actions": {
-      "confirm": "حذف",
-      "cancel": "منسوخ"
+      "confirm": "ڈیلیٹ",
+      "cancel": "کینسل"
     }
   },
   "serviceMessages": {
-    "fetchSuccess": "صارفین کامیابی سے حاصل ہوئے",
-    "fetchFail": "صارفین حاصل کرنے میں ناکامی",
+    "fetchSuccess": "یوزرز لوڈ ہو گئے",
+    "fetchFail": "یوزرز لوڈ نہیں ہو سکے",
     "forbidden": "آپ کو یہ عمل کرنے کی اجازت نہیں ہے",
-    "duplicate": "اس ای میل کے ساتھ صارف پہلے سے موجود ہے",
-    "passwordRequired": "صارف بناتے وقت پاس ورڈ ضروری ہے",
-    "createSuccess": "صارف کامیابی سے بنایا گیا",
-    "updateSuccess": "صارف کامیابی سے اپ ڈیٹ ہوا",
-    "saveFail": "صارف محفوظ کرنے میں ناکامی",
-    "deleteSuccess": "صارف کامیابی سے حذف ہوا",
-    "deleteNotFound": "صارف نہیں ملا",
-    "deleteFail": "صارف حذف کرنے میں ناکامی",
-    "cannotDeleteSelf": "آپ اپنا اکاؤنٹ حذف نہیں کر سکتے",
-    "cronNotConfigured": "جابز کرون سروس کنفیگر نہیں ہے",
-    "cronTriggerSuccess": "جابز کرون کامیابی سے شروع ہوا",
-    "cronTriggerFail": "جابز کرون شروع کرنے میں ناکامی"
+    "duplicate": "اس ای میل کے ساتھ یوزر پہلے سے موجود ہے",
+    "passwordRequired": "یوزر بناتے وقت پاس ورڈ ضروری ہے",
+    "createSuccess": "یوزر کامیابی سے بنایا گیا",
+    "updateSuccess": "یوزر کامیابی سے اپ ڈیٹ ہوا",
+    "saveFail": "یوزر سیو نہیں ہو سکا",
+    "deleteSuccess": "یوزر کامیابی سے ڈیلیٹ ہوا",
+    "deleteNotFound": "یوزر نہیں ملا",
+    "deleteFail": "یوزر ڈیلیٹ نہیں ہو سکا",
+    "cannotDeleteSelf": "آپ اپنا اکاؤنٹ ڈیلیٹ نہیں کر سکتے",
+    "cronNotConfigured": "ایکسپورٹ سروس سیٹ نہیں ہے",
+    "cronTriggerSuccess": "ایکسپورٹ سروس شروع ہو گئی",
+    "cronTriggerFail": "ایکسپورٹ سروس شروع نہیں ہو سکی"
   }
 }

@@ -2,7 +2,9 @@ export {
   apiClient,
   clearNativeAccessToken,
   configureApiClient,
+  getErrorCode,
   getErrorMessage,
+  PIN_CHANGE_REQUIRED,
 } from '@/api/client';
 export { endpoints } from '@/api/endpoints';
 export * from '@/api/services/auth.service';

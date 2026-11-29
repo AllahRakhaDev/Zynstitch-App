@@ -3,18 +3,20 @@ import { useFormik } from 'formik';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Divider, SegmentedButtons, Text, TextInput } from 'react-native-paper';
-import * as Yup from 'yup';
+import { Avatar, Button, Divider, HelperText, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 
-import { changePassword, updateUserProfile, uploadProfilePhoto } from '@/api';
+import { changePin, updateUserProfile, uploadProfilePhoto, uploadShopLogo } from '@/api';
+import { AccessExpiryCard } from '@/components/shared/AccessExpiryCard';
 import { BackArrowButton } from '@/components/shared/BackArrowButton';
-import { PasswordField } from '@/components/shared/PasswordField';
+import { PinField } from '@/components/shared/PinField';
+import { ShopLogo } from '@/components/shared/ShopLogo';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import { useSnackbar } from '@/providers/SnackbarProvider';
 import { useThemeMode } from '@/providers/ThemeProvider';
-import { getChangePasswordSchema } from '@/validators/auth.validations';
+import { formatPhone } from '@/utils/account';
+import { getChangePinSchema, getProfileSchema } from '@/validators/auth.validations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function ProfileScreen() {
@@ -25,6 +27,7 @@ export default function ProfileScreen() {
   const { showSuccess, showError } = useSnackbar();
   const { mode, setMode, language, setLanguage } = useThemeMode();
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [logoBusy, setLogoBusy] = useState(false);
   const profilePhotoUri =
     user?.profilePhotoUrl ??
     (user?.profilePhoto?.startsWith('http') ? user.profilePhoto : undefined);
@@ -68,6 +71,56 @@ export default function ProfileScreen() {
     }
   };
 
+  const saveShopLogo = async (shopLogo: string, successMessage: string) => {
+    if (!user) return;
+    const response = await updateUserProfile(user.id, { shopLogo });
+    if (!response.success || !response.data) {
+      showError(translate(response.message));
+      return;
+    }
+    // An outdated server accepts the request but ignores the logo; don't claim it was saved.
+    if ((response.data.shopLogo ?? '') !== shopLogo) {
+      showError(t('profile.logoNotSaved'));
+      return;
+    }
+    updateUser(response.data);
+    showSuccess(t(successMessage));
+  };
+
+  const pickShopLogo = async () => {
+    if (logoBusy) return;
+    // Free-form crop (logos are often wide); type and size are checked before upload.
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: 'images',
+      allowsEditing: true,
+      quality: 0.85,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+
+    setLogoBusy(true);
+    try {
+      const upload = await uploadShopLogo(result.assets[0]);
+      if (!upload.success || !upload.data) {
+        showError(translate(upload.message));
+        return;
+      }
+      await saveShopLogo(upload.data.key, 'profile.logoUploaded');
+    } catch {
+      showError(t('profile.imageUploadFailed'));
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
+  const removeShopLogo = async () => {
+    setLogoBusy(true);
+    try {
+      await saveShopLogo('', 'profile.logoRemoved');
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
   const removeProfilePhoto = async () => {
     setPhotoBusy(true);
     try {
@@ -82,14 +135,18 @@ export default function ProfileScreen() {
     initialValues: {
       name: user?.name ?? '',
       companyName: user?.companyName ?? '',
+      email: user?.email ?? '',
     },
-    validationSchema: Yup.object({
-      name: Yup.string().required(t('profile.name') + ' ' + t('common:isRequired')),
-    }),
+    validationSchema: getProfileSchema(t),
     onSubmit: async (values, helpers) => {
       try {
         if (!user) return;
-        const response = await updateUserProfile(user.id, values);
+        // Email is optional: '' removes it on the server.
+        const response = await updateUserProfile(user.id, {
+          name: values.name.trim(),
+          companyName: values.companyName.trim(),
+          email: values.email.trim(),
+        });
         if (!response.success || !response.data) {
           showError(t(response.message, { defaultValue: response.message }));
           return;
@@ -104,25 +161,31 @@ export default function ProfileScreen() {
     },
   });
 
-  const passwordForm = useFormik({
-    initialValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-    validationSchema: getChangePasswordSchema(t),
+  const pinForm = useFormik({
+    initialValues: { currentPin: '', newPin: '', confirmPin: '' },
+    validationSchema: getChangePinSchema(t, user?.phone),
     onSubmit: async (values, helpers) => {
       try {
-        const response = await changePassword(values.currentPassword, values.newPassword);
-        if (!response.success) {
+        const response = await changePin(values.currentPin, values.newPin);
+        if (!response.success || !response.data) {
           showError(t(response.message, { defaultValue: response.message }));
           return;
         }
-        showSuccess(t(response.message, { defaultValue: response.message }));
+        // The backend issued a new session cookie for this device and signed out the others;
+        // this device stays signed in.
+        updateUser(response.data);
+        showSuccess('profile.changePin.messages.success');
         helpers.resetForm();
       } catch {
-        showError(t('profile.changePassword.messages.unexpectedError'));
+        showError(t('profile.changePin.messages.unexpectedError'));
       } finally {
         helpers.setSubmitting(false);
       }
     },
   });
+
+  const pinFieldError = (name: keyof typeof pinForm.values) =>
+    pinForm.touched[name] && pinForm.errors[name] ? pinForm.errors[name] : undefined;
 
   return (
     <ScrollView
@@ -145,12 +208,14 @@ export default function ProfileScreen() {
         )}
         <View style={styles.accountCopy}>
           <Text variant="titleMedium">{user?.name || t('common:user')}</Text>
-          <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
-            {user?.email}
+          <Text variant="bodySmall" style={[styles.ltr, { color: colors.textSecondary }]}>
+            {formatPhone(user?.phone)}
           </Text>
-          <Text variant="labelMedium" style={{ color: colors.primary }}>
-            {user?.role?.replace('_', ' ') ?? 'ADMIN'}
-          </Text>
+          {user?.email ? (
+            <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
+              {user.email}
+            </Text>
+          ) : null}
           <View style={styles.photoActions}>
             <Button
               mode="outlined"
@@ -169,6 +234,33 @@ export default function ProfileScreen() {
             ) : null}
           </View>
         </View>
+      </View>
+
+      <AccessExpiryCard access={user?.access} />
+
+      <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
+        <Text variant="titleLarge">{t('profile.shopLogo')}</Text>
+        <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>{t('profile.shopLogoHint')}</Text>
+        <View style={styles.logoRow}>
+          <ShopLogo size={88} style={[styles.logoPreview, { borderColor: colors.outline }]} />
+          <View style={styles.logoActions}>
+            <Button
+              mode="contained"
+              icon={user?.shopLogo ? 'image-edit-outline' : 'image-plus'}
+              onPress={() => void pickShopLogo()}
+              loading={logoBusy}
+              disabled={logoBusy}
+            >
+              {user?.shopLogo ? t('profile.changeLogo') : t('profile.uploadLogo')}
+            </Button>
+            {user?.shopLogo ? (
+              <Button mode="outlined" icon="delete-outline" onPress={() => void removeShopLogo()} disabled={logoBusy}>
+                {t('profile.removeLogo')}
+              </Button>
+            ) : null}
+          </View>
+        </View>
+        <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{t('profile.logoRules')}</Text>
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
@@ -198,19 +290,55 @@ export default function ProfileScreen() {
 
       <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
         <Text variant="titleLarge">{t('profile.profileDetails')}</Text>
-        <TextInput mode="outlined" label={t('profile.email')} value={user?.email ?? ''} disabled />
-        <TextInput
-          mode="outlined"
-          label={t('profile.name')}
-          value={profileForm.values.name}
-          onChangeText={profileForm.handleChange('name')}
-        />
+        <View>
+          <TextInput
+            mode="outlined"
+            label={t('profile.mobileNumber')}
+            value={formatPhone(user?.phone)}
+            editable={false}
+            disabled
+            style={styles.ltr}
+          />
+          <HelperText type="info">{t('profile.mobileReadOnly')}</HelperText>
+        </View>
+        <View>
+          <TextInput
+            mode="outlined"
+            label={t('profile.name')}
+            value={profileForm.values.name}
+            onChangeText={profileForm.handleChange('name')}
+            onBlur={profileForm.handleBlur('name')}
+            error={Boolean(profileForm.touched.name && profileForm.errors.name)}
+          />
+          {profileForm.touched.name && profileForm.errors.name ? (
+            <HelperText type="error">{profileForm.errors.name}</HelperText>
+          ) : null}
+        </View>
         <TextInput
           mode="outlined"
           label={t('profile.company')}
           value={profileForm.values.companyName}
           onChangeText={profileForm.handleChange('companyName')}
         />
+        <View>
+          <TextInput
+            mode="outlined"
+            label={t('profile.email')}
+            keyboardType="email-address"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            style={styles.ltr}
+            value={profileForm.values.email}
+            onChangeText={profileForm.handleChange('email')}
+            onBlur={profileForm.handleBlur('email')}
+            error={Boolean(profileForm.touched.email && profileForm.errors.email)}
+          />
+          {profileForm.touched.email && profileForm.errors.email ? (
+            <HelperText type="error">{profileForm.errors.email}</HelperText>
+          ) : null}
+        </View>
         <Button
           mode="contained"
           onPress={() => profileForm.handleSubmit()}
@@ -221,28 +349,30 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-        <Text variant="titleLarge">{t('profile.sections.security')}</Text>
-        <PasswordField
-          label={t('profile.changePassword.currentPassword')}
-          value={passwordForm.values.currentPassword}
-          onChangeText={passwordForm.handleChange('currentPassword')}
-        />
-        <PasswordField
-          label={t('profile.changePassword.newPassword')}
-          value={passwordForm.values.newPassword}
-          onChangeText={passwordForm.handleChange('newPassword')}
-        />
-        <PasswordField
-          label={t('profile.changePassword.confirmPassword')}
-          value={passwordForm.values.confirmPassword}
-          onChangeText={passwordForm.handleChange('confirmPassword')}
-        />
+        <Text variant="titleLarge">{t('profile.changePin.title')}</Text>
+        {(['currentPin', 'newPin', 'confirmPin'] as const).map((name) => (
+          <View key={name}>
+            <PinField
+              label={t(`profile.changePin.${name}`)}
+              value={pinForm.values[name]}
+              onChangeText={pinForm.handleChange(name)}
+              onBlur={pinForm.handleBlur(name)}
+              error={Boolean(pinFieldError(name))}
+            />
+            {pinFieldError(name) ? (
+              <HelperText type="error">{pinFieldError(name)}</HelperText>
+            ) : name === 'newPin' ? (
+              <HelperText type="info">{t('profile.changePin.hint')}</HelperText>
+            ) : null}
+          </View>
+        ))}
         <Button
           mode="contained"
-          onPress={() => passwordForm.handleSubmit()}
-          loading={passwordForm.isSubmitting}
+          onPress={() => pinForm.handleSubmit()}
+          loading={pinForm.isSubmitting}
+          disabled={pinForm.isSubmitting}
         >
-          {t('profile.changePassword.submit')}
+          {pinForm.isSubmitting ? t('profile.changePin.updating') : t('profile.changePin.submit')}
         </Button>
       </View>
 
@@ -251,6 +381,9 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  logoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  logoPreview: { borderWidth: 1 },
+  logoActions: { flex: 1, gap: Spacing.two },
   container: {
     flex: 1,
   },
@@ -294,5 +427,9 @@ const styles = StyleSheet.create({
   },
   divider: {
     marginVertical: Spacing.two,
+  },
+  ltr: {
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
 });

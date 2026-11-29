@@ -1,53 +1,53 @@
 {
-  "title": "پیمائش",
-  "singularTitle": "پیمائش",
+  "title": "ناپ",
+  "singularTitle": "ناپ",
   "page": {
-    "createTitle": "پیمائش بنائیں",
-    "updateTitle": "پیمائش اپ ڈیٹ کریں"
+    "createTitle": "نیا ناپ",
+    "updateTitle": "ناپ ایڈٹ کریں"
   },
   "section": {
-    "customerTitle": "کسٹمر کی معلومات",
-    "measurementTitle": "پیمائش کی تفصیلات",
-    "designTitle": "ڈیزائن اور کسٹمائزیشن"
+    "customerTitle": "گاہک کی تفصیل",
+    "measurementTitle": "ناپ کی تفصیل",
+    "designTitle": "ڈیزائن"
   },
   "breadcrumb": {
     "home": "ہوم",
-    "measurements": "پیمائش",
-    "create": "بنائیں",
-    "update": "اپ ڈیٹ کریں"
+    "measurements": "ناپ",
+    "create": "نیا",
+    "update": "ایڈٹ"
   },
-  "addMeasurement": "پیمائش شامل کریں",
-  "exportMeasurements": "برآمد کریں",
+  "addMeasurement": "نیا ناپ",
+  "exportMeasurements": "ایکسپورٹ",
   "filters": {
     "search": {
-      "label": "پیمائش تلاش کریں",
-      "placeholder": "پیمائش کے نام، کسٹمر کے نام یا فون کے ذریعے تلاش کریں"
+      "label": "ناپ تلاش کریں",
+      "placeholder": "ناپ کا نام، گاہک کا نام یا فون سے تلاش کریں"
     },
     "date": {
       "label": "تاریخ",
-      "placeholder": "تاریخ منتخب کریں"
+      "placeholder": "تاریخ چنیں"
     }
   },
   "table": {
     "name": "نام",
-    "customerName": "کسٹمر",
+    "customerName": "گاہک",
     "phone": "فون",
-    "notes": "نوٹس",
-    "measurementDate": "پیمائش کی تاریخ",
-    "actions": "ایکشنز",
-    "measurementName": "پیمائش کا نام"
+    "notes": "نوٹ",
+    "measurementDate": "ناپ کی تاریخ",
+    "actions": "ایکشن",
+    "measurementName": "ناپ کا نام"
   },
   "form": {
-    "measurementName": "پیمائش کا نام",
-    "customer": "کسٹمر",
-    "phone": "فون (اختیاری)",
-    "measurementDate": "پیمائش کی تاریخ",
-    "notes": "نوٹس",
+    "measurementName": "ناپ کا نام",
+    "customer": "گاہک",
+    "phone": "فون (اگر ہو)",
+    "measurementDate": "ناپ کی تاریخ",
+    "notes": "نوٹ",
     "yes": "ہاں",
     "no": "نہیں",
-    "collarStylePlaceholder": "کالر کا انداز منتخب کریں",
+    "collarStylePlaceholder": "کالر چنیں",
     "fields": {
-      "kameezLength": "قمیض لمبائی",
+      "kameezLength": "قمیض کی لمبائی",
       "sleeveLength": "بازو",
       "shoulderWidth": "تیرا",
       "neck": "گلا",
@@ -59,61 +59,86 @@
       "cuff": "کف",
       "collarStyle": "کالر / بین",
       "hasChakPattiKaaj": "چاک پٹی کاج",
-      "hasChestPocket": "چھاتی جیب",
-      "hasSidePockets": "سائیڈ جیب",
-      "hasShalwarPocket": "شلوار جیب"
+      "hasChestPocket": "سامنے کی جیب",
+      "hasSidePockets": "سائیڈ کی جیبیں",
+      "hasShalwarPocket": "شلوار کی جیب"
     },
     "collarStyles": {
       "noCollar": "بغیر کالر",
       "collar": "کالر",
       "ban": "بین",
-      "other": "دیگر"
+      "other": "کوئی اور"
     },
     "actions": {
-      "create": "بنائیں",
-      "update": "اپ ڈیٹ کریں",
-      "saving": "محفوظ کیا جا رہا ہے...",
-      "cancel": "منسوخ کریں"
-    }
+      "create": "سیو کریں",
+      "update": "اپڈیٹ کریں",
+      "saving": "سیو ہو رہا ہے...",
+      "cancel": "کینسل"
+    },
+    "measurementNameHint": "مثال: شلوار قمیض، ویسٹ کوٹ"
   },
   "validation": {
-    "required": "یہ فیلڈ ضروری ہے",
-    "dateFutureOnly": "تاریخ آج یا مستقبل کی ہونی چاہیے"
+    "required": "یہ لکھنا ضروری ہے",
+    "dateFutureOnly": "تاریخ آج کی یا آگے کی ہونی چاہیے",
+    "invalidDate": "تاریخ صحیح لکھیں، مثال: 2026-12-25"
   },
   "confirmDeleteModal": {
-    "title": "پیمائش حذف کریں",
-    "message": "کیا آپ واقعی اس پیمائش کو حذف کرنا چاہتے ہیں؟",
+    "title": "ناپ ڈیلیٹ کریں",
+    "message": "کیا آپ یہ ناپ ڈیلیٹ کرنا چاہتے ہیں؟",
     "actions": {
-      "confirm": "حذف کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ڈیلیٹ",
+      "cancel": "کینسل"
     }
   },
   "confirmExportModal": {
-    "title": "برآمد کریں",
-    "message": "کیا آپ واقعی پیمائش کے ڈیٹا کو برآمد کرنا چاہتے ہیں؟",
+    "title": "ناپ کی ایکسل فائل",
+    "message": "کیا آپ ناپ کی ایکسل فائل بنانا چاہتے ہیں؟",
     "actions": {
-      "confirm": "برآمد کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ایکسپورٹ",
+      "cancel": "کینسل"
     }
   },
   "serviceMessages": {
-    "fetchSuccess": "پیمائش کامیابی سے حاصل ہو گئے",
-    "fetchFail": "پیمائش حاصل کرنے میں ناکامی",
-    "unauthorized": "آپ اس کارروائی کی اجازت نہیں رکھتے۔ براہِ کرم دوبارہ سائن اِن کریں یا اپنے منتظم (ایڈمنسٹریٹر) سے رابطہ کریں۔",
-    "notFound": "پیمائش نہیں ملی",
-    "createSuccess": "پیمائش کامیابی سے بنایا گیا",
-    "updateSuccess": "پیمائش کامیابی سے اپ ڈیٹ ہوا",
-    "saveFail": "پیمائش محفوظ کرنے میں ناکامی",
-    "deleteSuccess": "پیمائش کامیابی سے حذف ہو گیا",
-    "deleteNotFound": "پیمائش نہیں ملا",
-    "deleteFail": "پیمائش حذف کرنے میں ناکامی",
-    "exportJobCreated": "برآمدی کام کامیابی سے تخلیق کیا گیا",
-    "exportJobCreateFail": "برآمدی کام تخلیق کرنے میں ناکام",
-    "somethingWentWrong": "کچھ غلط ہوگیا۔"
+    "fetchSuccess": "ناپ لوڈ ہو گئے",
+    "fetchFail": "ناپ لوڈ نہیں ہو سکے",
+    "unauthorized": "آپ کا لاگ ان ختم ہو گیا ہے یا آپ کو اس کی اجازت نہیں۔ دوبارہ لاگ ان کریں۔",
+    "notFound": "ناپ نہیں ملا",
+    "createSuccess": "ناپ شامل ہو گیا",
+    "updateSuccess": "ناپ اپڈیٹ ہو گیا",
+    "saveFail": "ناپ سیو نہیں ہو سکا",
+    "deleteSuccess": "ناپ ڈیلیٹ ہو گیا",
+    "deleteNotFound": "ناپ نہیں ملا",
+    "deleteFail": "ناپ ڈیلیٹ نہیں ہو سکا",
+    "exportJobCreated": "ایکسل فائل بن رہی ہے",
+    "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
+    "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
+    "hasLinkedRecords": "یہ ناپ کسی آرڈر میں لگا ہے۔ پہلے آرڈر سے ہٹائیں۔"
   },
   "downloadPdf": {
-    "generatedOn": "تخلیق کی تاریخ",
-    "action": "پی ڈی ایف ڈاؤن لوڈ کریں",
-    "failed": "پی ڈی ایف نہیں بن سکی۔"
+    "generatedOn": "بنانے کی تاریخ",
+    "action": "پی ڈی ایف",
+    "failed": "پی ڈی ایف نہیں بن سکی۔",
+    "shareFailed": "اس فون پر شیئر نہیں ہو سکا۔"
+  },
+  "modal": {
+    "actions": {
+      "create": "سیو کریں",
+      "update": "اپڈیٹ کریں",
+      "creating": "سیو ہو رہا ہے...",
+      "updating": "اپڈیٹ ہو رہا ہے...",
+      "cancel": "کینسل"
+    }
+  },
+  "pdf": {
+    "title": "ناپ کی پی ڈی ایف",
+    "preparing": "پی ڈی ایف بن رہی ہے…",
+    "sendWhatsApp": "واٹس ایپ",
+    "whatsAppHint": "واٹس ایپ: لسٹ میں واٹس ایپ چنیں، پھر گاہک۔ مفت، کوئی پیڈ سروس نہیں۔",
+    "print": "پرنٹ",
+    "shareSheetHint": "واٹس ایپ چنیں، پھر گاہک۔",
+    "language": "پی ڈی ایف کی زبان",
+    "download": "پی ڈی ایف ڈاؤن لوڈ کریں",
+    "downloaded": "{{folder}} میں ڈاؤن لوڈ ہو گئی: {{file}}",
+    "downloadFailed": "پی ڈی ایف ڈاؤن لوڈ نہیں ہو سکی۔"
   }
 }

@@ -1,21 +1,44 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 
 import { env } from '@/config/env';
+import type { AccessDeniedCode } from '@/types/users.types';
+import { isAccessDeniedCode } from '@/utils/account';
 
 const ACCESS_TOKEN_COOKIE = 'access_token';
+/** 403 code: support reset the PIN; only /auth/me, /auth/change-pin and /auth/logout work until a new PIN is set. */
+export const PIN_CHANGE_REQUIRED = 'PIN_CHANGE_REQUIRED';
 
 type UnauthorizedHandler = () => void;
+type AccessDeniedHandler = (code: AccessDeniedCode) => void;
+type PinChangeRequiredHandler = () => void;
 
 let onUnauthorized: UnauthorizedHandler = () => undefined;
+let onAccessDenied: AccessDeniedHandler = () => undefined;
+let onPinChangeRequired: PinChangeRequiredHandler = () => undefined;
 let nativeAccessToken: string | null = null;
 
 export function configureApiClient(options: {
   onUnauthorized?: UnauthorizedHandler;
+  onAccessDenied?: AccessDeniedHandler;
+  onPinChangeRequired?: PinChangeRequiredHandler;
 }) {
   if (options.onUnauthorized) {
     onUnauthorized = options.onUnauthorized;
   }
+  if (options.onAccessDenied) {
+    onAccessDenied = options.onAccessDenied;
+  }
+  if (options.onPinChangeRequired) {
+    onPinChangeRequired = options.onPinChangeRequired;
+  }
+}
+
+/** `code` of a failed backend response (`{ success: false, code, message }`), if any. */
+export function getErrorCode(error: unknown): string | undefined {
+  if (!isAxiosError(error)) return undefined;
+  const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+  return typeof code === 'string' ? code : undefined;
 }
 
 export function clearNativeAccessToken() {
@@ -86,9 +109,22 @@ apiClient.interceptors.response.use(
       requestUrl.includes('/api/auth/login') ||
       requestUrl.includes('/api/auth/me') ||
       requestUrl.includes('/api/auth/logout');
-    if (error.response?.status === 401 && !isAuthHandshake) {
+    const status = error.response?.status;
+    if (status === 401 && !isAuthHandshake) {
       nativeAccessToken = null;
       onUnauthorized();
+    } else if (status === 403) {
+      // The backend refused the account itself (blocked, suspended, access expired):
+      // drop the token and sign out; the login screen shows the reason.
+      // PIN_CHANGE_REQUIRED keeps the session and sends the owner to "Set a new PIN".
+      // This also covers /api/auth/me at start-up.
+      const code = getErrorCode(error);
+      if (isAccessDeniedCode(code)) {
+        nativeAccessToken = null;
+        onAccessDenied(code);
+      } else if (code === PIN_CHANGE_REQUIRED) {
+        onPinChangeRequired();
+      }
     }
     return Promise.reject(error);
   },

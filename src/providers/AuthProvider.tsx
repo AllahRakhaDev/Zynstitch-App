@@ -15,14 +15,25 @@ import {
   login as loginRequest,
   logout as logoutRequest,
 } from '@/api';
-import type { IUserProfile, LoginFormValues } from '@/types/users.types';
+import type { AccessDeniedCode, IUserProfile, LoginFormValues } from '@/types/users.types';
+import { ACCESS_DENIED_MESSAGES, isAccessDeniedCode } from '@/utils/account';
 
 type AuthContextValue = {
   session: string | null;
   user: IUserProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  signIn: (values: LoginFormValues) => Promise<{ success: boolean; message: string }>;
+  /** True while support's temporary PIN is in use: only "Set a new PIN" is reachable. */
+  mustChangePin: boolean;
+  /**
+   * Translation key (`users` namespace) of why the backend ended the session
+   * (blocked, suspended, access expired). Shown on the login screen; cleared on
+   * the next successful sign-in.
+   */
+  signOutReason: string | null;
+  signIn: (
+    values: LoginFormValues,
+  ) => Promise<{ success: boolean; message: string; code?: string; mustChangePin?: boolean }>;
   signOut: () => Promise<void>;
   updateUser: (profile: IUserProfile) => void;
 };
@@ -40,17 +51,36 @@ export function useSession() {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<IUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [signOutReason, setSignOutReason] = useState<string | null>(null);
 
   const clearSession = useCallback(() => {
     clearNativeAccessToken();
     setUser(null);
   }, []);
 
+  /** The backend refused this account (403 with an access code): sign out and remember why. */
+  const handleAccessDenied = useCallback(
+    (code: AccessDeniedCode) => {
+      setSignOutReason(ACCESS_DENIED_MESSAGES[code]);
+      clearSession();
+    },
+    [clearSession],
+  );
+
+  /** 403 PIN_CHANGE_REQUIRED: keep the session, but route to "Set a new PIN". */
+  const handlePinChangeRequired = useCallback(() => {
+    setUser((current) =>
+      current && !current.mustChangePassword ? { ...current, mustChangePassword: true } : current,
+    );
+  }, []);
+
   useEffect(() => {
     configureApiClient({
       onUnauthorized: clearSession,
+      onAccessDenied: handleAccessDenied,
+      onPinChangeRequired: handlePinChangeRequired,
     });
-  }, [clearSession]);
+  }, [clearSession, handleAccessDenied, handlePinChangeRequired]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +91,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (response.success && response.data) {
         setUser(response.data);
       } else {
+        // A 403 access code also reaches handleAccessDenied through the API client;
+        // setting the reason here too keeps start-up correct on its own.
+        if (isAccessDeniedCode(response.code)) {
+          setSignOutReason(ACCESS_DENIED_MESSAGES[response.code]);
+          clearNativeAccessToken();
+        }
         setUser(null);
       }
       setIsLoading(false);
@@ -74,11 +110,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signIn = useCallback(async (values: LoginFormValues) => {
     const response = await loginRequest(values);
     if (!response.success || !response.data) {
-      return { success: false, message: response.message };
+      return { success: false, message: response.message, code: response.code };
     }
 
+    setSignOutReason(null);
     setUser(response.data);
-    return { success: true, message: response.message };
+    return {
+      success: true,
+      message: response.message,
+      mustChangePin: Boolean(response.data.mustChangePassword),
+    };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -99,11 +140,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       user,
       isLoading,
       isAuthenticated: Boolean(user),
+      mustChangePin: Boolean(user?.mustChangePassword),
+      signOutReason,
       signIn,
       signOut,
       updateUser,
     }),
-    [user, isLoading, signIn, signOut, updateUser],
+    [user, isLoading, signOutReason, signIn, signOut, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

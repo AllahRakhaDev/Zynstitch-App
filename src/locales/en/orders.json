@@ -18,7 +18,8 @@
     "date": {
       "label": "Date",
       "placeholder": "Select date"
-    }
+    },
+    "dueDate": "Due date"
   },
   "table": {
     "orderNumber": "Order No",
@@ -30,7 +31,8 @@
     "orderDate": "Order Date",
     "dueDate": "Due Date",
     "notes": "Notes",
-    "actions": "Actions"
+    "actions": "Actions",
+    "balance": "Balance"
   },
   "status": {
     "all": "All",
@@ -60,7 +62,9 @@
       "creating": "Creating...",
       "updating": "Updating...",
       "cancel": "Cancel"
-    }
+    },
+    "measurementHint": "Choose the customer first to see their measurements",
+    "priceHint": "Total stitching charge (Rs)"
   },
   "section": {
     "orderInfo": "Order Information",
@@ -76,7 +80,8 @@
       "advancePaidRequired": "Advance paid is required",
       "orderDateRequired": "Order date is required",
       "dueDateRequired": "Due date is required",
-      "dueDateAfterOrderDate": "Due date should be equal to or after order date"
+      "dueDateAfterOrderDate": "Due date should be equal to or after order date",
+      "invalidDate": "Enter a valid date, e.g. 2026-12-25"
     }
   },
   "confirmDeleteModal": {

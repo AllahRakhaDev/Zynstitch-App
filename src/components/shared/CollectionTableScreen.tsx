@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  BackHandler,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Share,
   StyleSheet,
   View,
+  useWindowDimensions,
   type KeyboardTypeOptions,
 } from 'react-native';
 import {
+  ActivityIndicator,
   Button,
+  Chip,
   Dialog,
   IconButton,
-  Menu,
   Portal,
   Searchbar,
   Switch,
@@ -20,30 +28,51 @@ import {
   TextInput,
 } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackArrowButton } from '@/components/shared/BackArrowButton';
+import { DateField, useDatePicker } from '@/components/shared/DatePicker';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSnackbar } from '@/providers/SnackbarProvider';
+import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, toInputDate } from '@/utils/format';
 
 type CollectionRow = Record<string, unknown>;
-type FormField = {
+
+export type FormField = {
   key: string;
   label: string;
-  /** `decimal`: numeric keyboard, but the value is sent as typed (empty stays empty). */
-  type?: 'text' | 'number' | 'decimal' | 'date' | 'password' | 'select' | 'toggle';
+  /**
+   * `number`: converted to a number on save (empty → 0).
+   * `decimal`: numeric keyboard, but the value is sent as typed (empty stays empty).
+   */
+  type?: 'text' | 'multiline' | 'phone' | 'email' | 'number' | 'decimal' | 'date' | 'password' | 'select' | 'toggle';
   required?: boolean;
   hideOnEdit?: boolean;
   defaultValue?: string | boolean;
-  options?: { label: string; value: string }[];
+  options?: { label: string; value: string; description?: string }[];
+  /** Options that depend on other values in the form (e.g. measurements of the chosen customer). */
+  getOptions?: (values: Record<string, string | boolean>) => { label: string; value: string; description?: string }[];
+  /** Short hint shown under the input (e.g. the expected phone format). */
+  helper?: string;
 };
-type TableColumn = {
+
+export type TableColumn = {
   key: string;
   label: string;
+  /** Kept for compatibility with older call sites; cards size themselves. */
   width?: number;
+  format?: 'date' | 'datetime' | 'money';
+  /** Hide from the card body (still shown in the details view). */
+  hideInCard?: boolean;
 };
+
+export type FilterOption = { label: string; value: string };
+
+/** Inclusive day range for list date filters, as `YYYY-MM-DD` (local). Empty = any date. */
+export type DateRange = { from: string; to: string };
+type DatePreset = 'any' | 'today' | 'tomorrow' | 'next7' | 'custom';
+
 type RemoteListResult = {
   success: boolean;
   message: string;
@@ -60,7 +89,6 @@ type Props = {
   title: string;
   singularTitle: string;
   entity: string;
-  initialData: readonly object[];
   fields: FormField[];
   columns: TableColumn[];
   canAdd?: boolean;
@@ -68,38 +96,58 @@ type Props = {
   canEdit?: boolean;
   canDelete?: boolean;
   canView?: boolean;
+  /** Tab roots have nowhere to go back to, so they hide the back arrow. */
+  showBack?: boolean;
   renderExtraActions?: (row: CollectionRow) => React.ReactNode;
   prepareRow?: (values: CollectionRow, existing: CollectionRow | null) => CollectionRow;
-  loadRows?: (search: string) => Promise<RemoteListResult>;
+  /**
+   * Loads one page from the backend. `page` starts at 0; `filter` is the selected
+   * filter chip value ('' = all). There is no local/mock data: a failed load shows an error.
+   */
+  loadRows: (
+    search: string,
+    filter: string,
+    page: number,
+    pageSize: number,
+    dateRange: DateRange | null,
+  ) => Promise<RemoteListResult>;
+  /** Required when `canAdd`/`canEdit` is on. */
   saveRowRemote?: (values: CollectionRow, existing: CollectionRow | null) => Promise<RemoteMutationResult>;
+  /** Required when `canDelete` is on. */
   deleteRowRemote?: (id: string) => Promise<RemoteMutationResult>;
   /**
    * Server-side export (creates an export job). When set, Export asks for an
    * optional file name instead of sharing a CSV of the visible rows.
    */
   onExport?: (fileName?: string) => Promise<{ success: boolean; message: string }>;
-  /** Show a refresh button (only meaningful with `loadRows`). */
+  /** Show a refresh button. */
   canRefresh?: boolean;
   /** Extra buttons rendered next to Export / Add. */
   headerActions?: React.ReactNode;
-  /** How many icons `renderExtraActions` can render per row (sizes the actions column). */
+  /** Kept for compatibility; card action rows size themselves. */
   extraActionCount?: number;
+  /** Quick filter chips shown under the search box (e.g. order status). */
+  filters?: FilterOption[];
+  /** Adds a date filter row (quick buttons + calendar), e.g. `{ label: 'Due date' }` for orders. */
+  dateFilter?: { label: string };
+  /** Card title / subtitle columns (default: first and second column). */
+  titleKey?: string;
+  subtitleKey?: string;
+  /** Status column rendered as a coloured badge on the card. */
+  statusKey?: string;
 };
 
-const ACTION_BUTTON_SIZE = 36;
-const ACTIONS_PADDING = Spacing.two * 2;
+const PAGE_SIZE = 30;
 
-/** Compact icon button for table rows; use it in `renderExtraActions` too. */
+/** Icon button for row actions; use it in `renderExtraActions` too. */
 export function TableActionButton(props: React.ComponentProps<typeof IconButton>) {
-  return <IconButton size={19} {...props} style={[styles.actionButton, props.style]} />;
+  return <IconButton size={22} mode="contained-tonal" {...props} style={[styles.actionButton, props.style]} />;
 }
-const DEFAULT_COLUMN_WIDTH = 150;
 
 export function CollectionTableScreen({
   title,
   singularTitle,
   entity,
-  initialData,
   fields,
   columns,
   canAdd = true,
@@ -107,6 +155,7 @@ export function CollectionTableScreen({
   canEdit = true,
   canDelete = true,
   canView = true,
+  showBack = true,
   prepareRow,
   renderExtraActions,
   loadRows,
@@ -115,83 +164,147 @@ export function CollectionTableScreen({
   onExport,
   canRefresh = false,
   headerActions,
-  extraActionCount,
+  filters,
+  dateFilter,
+  titleKey,
+  subtitleKey,
+  statusKey,
 }: Props) {
-  const { t, i18n } = useTranslation('common');
-  const textDirection = i18n.dir(i18n.language) === 'rtl' ? 'rtl' : 'ltr';
+  const { t } = useTranslation('common');
   const colors = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { showSuccess, showError } = useSnackbar();
-  const [rows, setRows] = useState<CollectionRow[]>(() =>
-    loadRows ? [] : initialData.map((item) => ({ ...item })),
-  );
-  const [total, setTotal] = useState(initialData.length);
-  const [loading, setLoading] = useState(Boolean(loadRows));
+  const params = useLocalSearchParams<{ new?: string }>();
+
+  const [rows, setRows] = useState<CollectionRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('');
+  const [datePreset, setDatePreset] = useState<DatePreset>('any');
+  const [customDate, setCustomDate] = useState('');
+  const datePicker = useDatePicker();
+  // Depend on whether the filter exists, not the (inline) object, so renders don't refetch.
+  const hasDateFilter = Boolean(dateFilter);
+  const dateRange = useMemo<DateRange | null>(() => {
+    if (!hasDateFilter) return null;
+    switch (datePreset) {
+      case 'today':
+        return { from: addDaysToInput(0), to: addDaysToInput(0) };
+      case 'tomorrow':
+        return { from: addDaysToInput(1), to: addDaysToInput(1) };
+      case 'next7':
+        return { from: addDaysToInput(0), to: addDaysToInput(6) };
+      case 'custom':
+        return customDate ? { from: customDate, to: customDate } : null;
+      default:
+        return null;
+    }
+  }, [customDate, hasDateFilter, datePreset]);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<CollectionRow | null>(null);
   const [viewingRow, setViewingRow] = useState<CollectionRow | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string | boolean>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [exportDialogVisible, setExportDialogVisible] = useState(false);
   const [exportFileName, setExportFileName] = useState('');
   const [exporting, setExporting] = useState(false);
 
-  const actionCount =
-    (extraActionCount ?? (renderExtraActions ? 1 : 0)) +
-    Number(canView) +
-    Number(canEdit) +
-    Number(canDelete);
-  const actionsWidth = Math.max(actionCount * ACTION_BUTTON_SIZE + ACTIONS_PADDING, 96);
-  const tableWidth =
-    columns.reduce((total, column) => total + (column.width ?? DEFAULT_COLUMN_WIDTH), 0) + actionsWidth;
-  const filteredRows = useMemo(() => {
-    if (loadRows) return rows;
-    const query = search.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter((row) =>
-      columns.some((column) => String(row[column.key] ?? '').toLowerCase().includes(query)),
-    );
-  }, [columns, loadRows, rows, search]);
+  const numColumns = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
+  const cardTitleKey = titleKey ?? columns[0]?.key;
+  const cardSubtitleKey = subtitleKey ?? columns[1]?.key;
+  const cardStatusKey = statusKey ?? columns.find((column) => column.key === 'status')?.key;
+  const bodyColumns = columns.filter(
+    (column) =>
+      !column.hideInCard &&
+      column.key !== cardTitleKey &&
+      column.key !== cardSubtitleKey &&
+      column.key !== cardStatusKey,
+  );
 
-  const refreshRows = useCallback(async () => {
-    if (!loadRows) return;
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const response = await loadRows(search.trim());
-      if (!response.success) {
-        setLoadError(response.message || t('unableToLoad', { title }));
-        return;
+  // Latest loader in a ref so a parent re-render doesn't refetch.
+  const loadRowsRef = useRef(loadRows);
+  const requestIdRef = useRef(0);
+  useEffect(() => {
+    loadRowsRef.current = loadRows;
+  }, [loadRows]);
+
+  const fetchPage = useCallback(
+    async (nextPage: number) => {
+      const loader = loadRowsRef.current;
+      if (!loader) return;
+      // Ignore responses from older requests (fast typing / quick filter taps).
+      const requestId = ++requestIdRef.current;
+      if (nextPage === 0) setLoading(true);
+      else setLoadingMore(true);
+      setLoadError(null);
+      try {
+        const response = await loader(search.trim(), filter, nextPage, PAGE_SIZE, dateRange);
+        if (requestId !== requestIdRef.current) return;
+        if (!response.success) {
+          setLoadError(response.message || t('unableToLoad', { title }));
+          return;
+        }
+        const items = response.items.map((row) => ({ ...row }) as CollectionRow);
+        setRows((current) => (nextPage === 0 ? items : [...current, ...items]));
+        setTotal(response.total);
+        setPage(nextPage);
+      } catch (error) {
+        if (requestId !== requestIdRef.current) return;
+        setLoadError(error instanceof Error ? error.message : t('unableToLoad', { title }));
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
-      setRows(response.items.map((row) => ({ ...row })));
-      setTotal(response.total);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : t('unableToLoad', { title }));
-    } finally {
-      setLoading(false);
-    }
-  }, [loadRows, search, t, title]);
+    },
+    [dateRange, filter, search, t, title],
+  );
+
+  const refreshRows = useCallback(() => fetchPage(0), [fetchPage]);
 
   useEffect(() => {
-    if (!loadRows) return;
-    const timer = setTimeout(() => void refreshRows(), 250);
+    if (!loadRowsRef.current) return;
+    const timer = setTimeout(() => void fetchPage(0), search ? 350 : 0);
     return () => clearTimeout(timer);
-  }, [loadRows, refreshRows]);
+  }, [fetchPage, search]);
 
-  const openCreate = () => {
+  // Search and filters run on the server; rows are exactly what the backend returned.
+  const filteredRows = rows;
+
+  const hasMore = rows.length < total;
+
+  const openCreate = useCallback(() => {
     setEditingRow(null);
+    setFormError(null);
     setFormValues(
       Object.fromEntries(
-        fields
-          .filter((field) => !field.hideOnEdit)
-          .map((field) => [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')]),
+        fields.map((field) => [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')]),
       ),
     );
-  };
+    setFormOpen(true);
+  }, [fields]);
+
+  // Dashboard quick actions open the "add" form directly with `?new=1`.
+  useEffect(() => {
+    if (params.new !== '1' || !canAdd) return;
+    const frame = requestAnimationFrame(() => {
+      openCreate();
+      router.setParams({ new: undefined });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [canAdd, openCreate, params.new]);
 
   const openEdit = (row: CollectionRow) => {
+    setViewingRow(null);
     setEditingRow(row);
+    setFormError(null);
     setFormValues(
       Object.fromEntries(
         fields
@@ -200,101 +313,130 @@ export function CollectionTableScreen({
             const value = row[field.key];
             if (typeof value === 'boolean') return [field.key, value];
             if (value === undefined || value === null) return [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')];
-            // Date inputs are plain text: show YYYY-MM-DD rather than a full ISO timestamp.
-            if (field.type === 'date') return [field.key, String(value).slice(0, 10)];
+            if (field.type === 'date') return [field.key, toInputDate(value)];
             return [field.key, String(value)];
           }),
       ),
     );
+    setFormOpen(true);
   };
 
-  const closeForm = () => {
+  const closeForm = useCallback(() => {
     if (saving) return;
+    setFormOpen(false);
     setEditingRow(null);
     setFormValues({});
-  };
+    setFormError(null);
+  }, [saving]);
+
+  // Android back button closes the details page instead of leaving the screen.
+  useEffect(() => {
+    if (!viewingRow || formOpen) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setViewingRow(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [formOpen, viewingRow]);
+
+  // Android back button closes the full-screen form instead of leaving the screen.
+  useEffect(() => {
+    if (!formOpen) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      closeForm();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeForm, formOpen]);
 
   const saveRow = async () => {
-    const missing = fields.find((field) => field.required && !field.hideOnEdit && !String(formValues[field.key] ?? '').trim());
+    const visibleFields = fields.filter((field) => !(editingRow && field.hideOnEdit));
+    const missing = visibleFields.find(
+      (field) => field.required && field.type !== 'toggle' && !String(formValues[field.key] ?? '').trim(),
+    );
     if (missing) {
-      showError(`${missing.label} ${t('isRequired', { defaultValue: 'is required.' })}`);
+      setFormError(t('fieldRequired', { field: missing.label }));
       return;
     }
 
     setSaving(true);
-    const now = new Date().toISOString();
+    setFormError(null);
     const convertedValues = Object.fromEntries(
       Object.entries(formValues).map(([key, value]) => {
         const field = fields.find((candidate) => candidate.key === key);
         if (field?.type === 'number') return [key, String(value).trim() ? Number(value) : 0];
+        if (typeof value === 'string') return [key, value.trim()];
         return [key, value];
       }),
     );
-    const localSaved: CollectionRow = {
-      ...(editingRow ?? {}),
-      ...convertedValues,
-      _id: editingRow?._id ?? `${entity}-${Date.now()}-${rows.length}`,
-      ownerId: editingRow?.ownerId ?? 'user-1',
-      createdAt: editingRow?.createdAt ?? now,
-      updatedAt: now,
-      ...(prepareRow?.(convertedValues, editingRow) ?? convertedValues),
-    };
 
-    let saved = localSaved;
-    if (saveRowRemote) {
-      try {
-        const response = await saveRowRemote(convertedValues, editingRow);
-        if (!response.success || !response.data) {
-          showError(response.message || t('UnableToSave', { singularTitle }));
-          setSaving(false);
-          return;
-        }
-        saved = response.data as CollectionRow;
-      } catch (error) {
-        showError(error instanceof Error ? error.message : t('UnableToSave', { singularTitle }));
+    if (!saveRowRemote) {
+      setFormError(t('UnableToSave', { singularTitle }));
+      setSaving(false);
+      return;
+    }
+
+    // Saved only through the backend; the row shown is what the server returned.
+    let saved: CollectionRow;
+    try {
+      const response = await saveRowRemote(convertedValues, editingRow);
+      if (!response.success || !response.data) {
+        setFormError(response.message || t('UnableToSave', { singularTitle }));
         setSaving(false);
         return;
       }
+      saved = { ...(prepareRow?.(response.data as CollectionRow, editingRow) ?? {}), ...(response.data as CollectionRow) };
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : t('UnableToSave', { singularTitle }));
+      setSaving(false);
+      return;
     }
 
+    const wasEditing = Boolean(editingRow);
     setRows((current) =>
-      editingRow
-        ? current.map((row) => (row._id === editingRow._id ? saved : row))
-        : [saved, ...current],
+      wasEditing ? current.map((row) => (row._id === editingRow?._id ? saved : row)) : [saved, ...current],
     );
+    setTotal((current) => (wasEditing ? current : current + 1));
     setSaving(false);
+    setFormOpen(false);
     setEditingRow(null);
     setFormValues({});
-    setTotal((current) => (editingRow ? current : current + 1));
-    showSuccess(t(editingRow ? 'updatedSuccessfully' : 'addedSuccessfully', { singularTitle }));
-    if (saveRowRemote && !editingRow) void refreshRows();
+    showSuccess(t(wasEditing ? 'updatedSuccessfully' : 'addedSuccessfully', { singularTitle }));
+    if (!wasEditing) void refreshRows();
   };
 
   const removeRow = (row: CollectionRow) => {
+    const doDelete = async () => {
+      if (!deleteRowRemote || typeof row._id !== 'string') {
+        showError(t('UnableToDelete', { singularTitle }));
+        return;
+      }
+      try {
+        const response = await deleteRowRemote(row._id);
+        if (!response.success) {
+          showError(response.message || t('UnableToDelete', { singularTitle }));
+          return;
+        }
+      } catch (error) {
+        showError(error instanceof Error ? error.message : t('UnableToDelete', { singularTitle }));
+        return;
+      }
+      setViewingRow(null);
+      setRows((current) => current.filter((item) => item._id !== row._id));
+      setTotal((current) => Math.max(0, current - 1));
+      showSuccess(t('deletedSuccessfully', { singularTitle }));
+    };
+
+    // Alert.alert is a no-op on web.
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`${t('deleteConfirmTitle', { singularTitle })}\n${t('cannotBeUndone')}`)) {
+        void doDelete();
+      }
+      return;
+    }
     Alert.alert(t('deleteConfirmTitle', { singularTitle }), t('cannotBeUndone'), [
       { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('delete'),
-        style: 'destructive',
-        onPress: async () => {
-          if (deleteRowRemote && typeof row._id === 'string') {
-            try {
-              const response = await deleteRowRemote(row._id);
-              if (!response.success) {
-                showError(response.message || t('UnableToDelete', { singularTitle }));
-                return;
-              }
-            } catch (error) {
-              showError(error instanceof Error ? error.message : t('UnableToDelete', { singularTitle }));
-              return;
-            }
-          }
-          setRows((current) => current.filter((item) => item._id !== row._id));
-          setTotal((current) => Math.max(0, current - 1));
-          showSuccess(t('deletedSuccessfully', { singularTitle }));
-          if (deleteRowRemote) void refreshRows();
-        },
-      },
+      { text: t('delete'), style: 'destructive', onPress: () => void doDelete() },
     ]);
   };
 
@@ -336,144 +478,313 @@ export function CollectionTableScreen({
     }
   };
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <View style={styles.pageHeader}>
-        <View style={styles.titleRow}>
-          <BackArrowButton fallbackHref="/" />
-          <View style={styles.titleCopy}>
-            <Text variant="headlineSmall" style={styles.title} numberOfLines={1}>{title}</Text>
-            <Text variant="bodySmall" style={{ color: colors.textSecondary, writingDirection: textDirection }} numberOfLines={1}>
-              {t('recordsCount', { shown: filteredRows.length, total })}
+  const formatValue = (key: string, value: unknown) => {
+    const column = columns.find((candidate) => candidate.key === key);
+    const field = fields.find((candidate) => candidate.key === key);
+    if (column?.format === 'date' || field?.type === 'date') return formatDisplayDate(value);
+    if (column?.format === 'datetime') return formatDisplayDateTime(value);
+    if (column?.format === 'money') return formatMoney(value);
+    if (field?.type === 'select' && field.options) {
+      const option = field.options.find((candidate) => candidate.value === value);
+      if (option) return option.label;
+    }
+    return displayValue(value, t('Yes'), t('No'));
+  };
+
+  // Everything worth showing in the details view: columns first, then remaining form fields.
+  const detailItems = useMemo(() => {
+    const keys = new Set<string>();
+    const items: { key: string; label: string }[] = [];
+    for (const column of columns) {
+      if (!keys.has(column.key)) items.push({ key: column.key, label: column.label });
+      keys.add(column.key);
+    }
+    for (const field of fields) {
+      if (field.type === 'password' || keys.has(field.key) || field.key.endsWith('Id')) continue;
+      items.push({ key: field.key, label: field.label });
+      keys.add(field.key);
+    }
+    return items;
+  }, [columns, fields]);
+
+  const renderCard = ({ item: row }: { item: CollectionRow }) => {
+    const statusValue = cardStatusKey ? String(row[cardStatusKey] ?? '') : '';
+    return (
+      <Pressable
+        onPress={canView ? () => setViewingRow(row) : undefined}
+        accessibilityRole={canView ? 'button' : undefined}
+        accessibilityLabel={canView ? t('viewEntity', { singularTitle }) : undefined}
+        style={({ pressed }) => [
+          styles.card,
+          numColumns > 1 && styles.cardInGrid,
+          { backgroundColor: colors.surface, borderColor: colors.outline },
+          pressed && canView && styles.pressed,
+        ]}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.cardTitleBlock}>
+            <Text variant="titleMedium" style={styles.cardTitle} numberOfLines={2}>
+              {cardTitleKey ? formatValue(cardTitleKey, row[cardTitleKey]) : '—'}
             </Text>
+            {cardSubtitleKey ? (
+              <Text variant="bodyMedium" numberOfLines={1} style={{ color: colors.textSecondary }}>
+                {formatValue(cardSubtitleKey, row[cardSubtitleKey])}
+              </Text>
+            ) : null}
           </View>
+          {statusValue ? <StatusBadge value={statusValue} /> : null}
         </View>
 
-        <View style={[styles.headerActions, { marginBottom: Spacing.two }]}>
+        {bodyColumns.length ? (
+          <View style={styles.cardBody}>
+            {bodyColumns.map((column) => (
+              <View key={column.key} style={styles.cardField}>
+                <Text variant="labelSmall" style={[styles.cardFieldLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {column.label}
+                </Text>
+                <Text variant="bodyMedium" numberOfLines={2}>
+                  {formatValue(column.key, row[column.key])}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={[styles.cardActions, { borderTopColor: colors.outline }]}>
+          {renderExtraActions ? renderExtraActions(row) : null}
+          {canEdit ? (
+            <TableActionButton icon="pencil-outline" accessibilityLabel={t('editEntity', { singularTitle })} onPress={() => openEdit(row)} />
+          ) : null}
+          {canDelete ? (
+            <TableActionButton
+              icon="delete-outline"
+              iconColor={colors.error}
+              containerColor={colors.errorContainer}
+              accessibilityLabel={t('deleteConfirmTitle', { singularTitle })}
+              onPress={() => removeRow(row)}
+            />
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  };
+
+  const header = (
+    <View style={styles.pageHeader}>
+      <View style={styles.titleRow}>
+        {showBack ? <BackArrowButton fallbackHref="/" /> : null}
+        <View style={styles.titleCopy}>
+          <Text variant="headlineSmall" style={styles.title} numberOfLines={1}>{title}</Text>
+          <Text variant="bodyMedium" style={{ color: colors.textSecondary }} numberOfLines={1}>
+            {t('recordsCount', { shown: filteredRows.length, total })}
+          </Text>
+        </View>
+        {canRefresh ? (
+          <IconButton
+            icon="refresh"
+            size={22}
+            onPress={() => void refreshRows()}
+            disabled={loading}
+            accessibilityLabel={t('refresh')}
+            style={styles.refreshButton}
+          />
+        ) : null}
+      </View>
+
+      {canAdd || canExport || headerActions ? (
+        <View style={styles.headerActions}>
           {canAdd ? (
-            <Button mode="contained" icon="plus" onPress={openCreate} compact style={styles.headerButton}>
+            <Button mode="contained" icon="plus" onPress={openCreate} style={styles.addButton} contentStyle={styles.buttonContent}>
               {t('addEntity', { singularTitle })}
             </Button>
           ) : null}
           {canExport ? (
-            <Button mode="outlined" icon="download-outline" onPress={() => void exportRows()} compact style={styles.headerButton}>
+            <Button mode="outlined" icon="file-excel-outline" onPress={() => void exportRows()} contentStyle={styles.buttonContent}>
               {t('Export')}
             </Button>
           ) : null}
           {headerActions}
-          {canRefresh && loadRows ? (
-            <IconButton
-              mode="outlined"
-              icon="refresh"
-              size={20}
-              onPress={() => void refreshRows()}
-              disabled={loading}
-              accessibilityLabel={t('refresh')}
-              style={styles.refreshButton}
-            />
-          ) : null}
         </View>
-      </View>
+      ) : null}
 
       <Searchbar
-        placeholder={t('searchEntity', { title: title.toLowerCase() })}
+        placeholder={t('searchEntity', { title })}
         value={search}
         onChangeText={setSearch}
         style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.outline }]}
+        inputStyle={styles.searchInput}
       />
-      {loading ? <Text style={styles.loadState}>{t('loadingEntity', { title: title.toLowerCase() })}</Text> : null}
-      {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator>
-        <View style={[styles.table, { width: tableWidth, borderColor: colors.outline, backgroundColor: colors.surface }]}>
-          <View style={[styles.tableHeader, { backgroundColor: colors.backgroundSelected, borderBottomColor: colors.outline }]}>
-            {columns.map((column) => (
-              <Text
-                key={column.key}
-                variant="labelLarge"
-                numberOfLines={1}
-                style={[styles.headerCell, { width: column.width ?? DEFAULT_COLUMN_WIDTH, color: colors.text }]}
+      {filters?.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {[{ label: t('all'), value: '' }, ...filters].map((option) => (
+            <Chip
+              key={option.value || 'all'}
+              selected={filter === option.value}
+              showSelectedOverlay
+              onPress={() => setFilter(option.value)}
+              style={[styles.filterChip, filter === option.value && { backgroundColor: colors.backgroundSelected }]}
+              textStyle={styles.filterChipText}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {dateFilter ? (
+        <View style={styles.dateFilter}>
+          <Text variant="labelLarge" style={{ color: colors.textSecondary }}>{dateFilter.label}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            {([
+              { key: 'any', label: t('anyDate') },
+              { key: 'today', label: t('today') },
+              { key: 'tomorrow', label: t('tomorrow') },
+              { key: 'next7', label: t('next7Days') },
+            ] as const).map((option) => (
+              <Chip
+                key={option.key}
+                selected={datePreset === option.key}
+                showSelectedOverlay
+                onPress={() => setDatePreset(option.key)}
+                style={[styles.filterChip, datePreset === option.key && { backgroundColor: colors.backgroundSelected }]}
+                textStyle={styles.filterChipText}
               >
-                {column.label}
-              </Text>
+                {option.label}
+              </Chip>
             ))}
-            <Text variant="labelLarge" numberOfLines={1} style={[styles.headerCell, { width: actionsWidth, color: colors.text }]}>
-              {t('Actions')}
-            </Text>
-          </View>
-          <ScrollView style={styles.tableBody} nestedScrollEnabled>
-            {filteredRows.length ? filteredRows.map((row, rowIndex) => (
-              <View
-                key={String(row._id ?? rowIndex)}
-                style={[styles.tableRow, { borderBottomColor: colors.outline }]}
-              >
-                {columns.map((column) => (
-                  column.key === 'status' ? (
-                    <View key={column.key} style={[styles.cell, styles.statusCell, { width: column.width ?? DEFAULT_COLUMN_WIDTH }]}>
-                      <StatusBadge value={String(row[column.key] ?? '')} />
-                    </View>
-                  ) : (
-                    <Text
-                      key={column.key}
-                      variant="bodySmall"
-                      numberOfLines={2}
-                      style={[styles.cell, { width: column.width ?? DEFAULT_COLUMN_WIDTH, color: colors.text }]}
-                    >
-                      {displayValue(row[column.key], t('Yes'), t('No'))}
-                    </Text>
-                  )
-                ))}
-                <View style={[styles.rowActions, { width: actionsWidth }]}>
-                  {renderExtraActions ? renderExtraActions(row) : null}
-                  {canView ? (
-                    <TableActionButton icon="eye-outline" accessibilityLabel={t('viewEntity', { singularTitle })} onPress={() => setViewingRow(row)} />
-                  ) : null}
-                  {canEdit ? (
-                    <TableActionButton icon="pencil-outline" accessibilityLabel={t('editEntity', { singularTitle })} onPress={() => openEdit(row)} />
-                  ) : null}
-                  {canDelete ? (
-                    <TableActionButton icon="delete-outline" iconColor="#b3261e" accessibilityLabel={t('deleteConfirmTitle', { singularTitle })} onPress={() => removeRow(row)} />
-                  ) : null}
-                </View>
-              </View>
-            )) : (
-              <View style={styles.emptyRow}>
-                <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-                  {t('noRecordsFound', { title })}
-                </Text>
-              </View>
-            )}
+            <Chip
+              icon="calendar-month-outline"
+              selected={datePreset === 'custom'}
+              showSelectedOverlay
+              onPress={() =>
+                datePicker.open(customDate || addDaysToInput(0), (picked) => {
+                  setCustomDate(picked);
+                  setDatePreset('custom');
+                })
+              }
+              onClose={datePreset === 'custom' ? () => setDatePreset('any') : undefined}
+              style={[styles.filterChip, datePreset === 'custom' && { backgroundColor: colors.backgroundSelected }]}
+              textStyle={styles.filterChipText}
+            >
+              {datePreset === 'custom' && customDate ? formatDisplayDate(customDate) : t('pickDate')}
+            </Chip>
           </ScrollView>
         </View>
-      </ScrollView>
+      ) : null}
+
+      {loadError ? (
+        <View style={[styles.errorBox, { backgroundColor: colors.errorContainer }]}>
+          <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.error} />
+          <Text variant="bodyMedium" style={{ color: colors.error, flex: 1 }}>{loadError}</Text>
+          <Button compact onPress={() => void refreshRows()}>{t('retry')}</Button>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const empty = loading ? (
+    <View style={styles.emptyState}>
+      <ActivityIndicator />
+      <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>{t('loadingEntity', { title })}</Text>
+    </View>
+  ) : (
+    <View style={styles.emptyState}>
+      <MaterialCommunityIcons name="text-box-search-outline" size={44} color={colors.textSecondary} />
+      <Text variant="titleMedium" style={{ color: colors.textSecondary, textAlign: 'center' }}>
+        {t('noRecordsFound', { title })}
+      </Text>
+      {canAdd && !search && !filter && !dateRange ? (
+        <Button mode="contained" icon="plus" onPress={openCreate} contentStyle={styles.buttonContent}>
+          {t('addEntity', { singularTitle })}
+        </Button>
+      ) : null}
+    </View>
+  );
+
+  const visibleFields = fields.filter((field) => !(editingRow && field.hideOnEdit));
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <FlatList
+        key={`cols-${numColumns}`}
+        data={filteredRows}
+        numColumns={numColumns}
+        keyExtractor={(row, index) => String(row._id ?? index)}
+        renderItem={renderCard}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          hasMore ? (
+            <Button
+              mode="outlined"
+              onPress={() => void fetchPage(page + 1)}
+              loading={loadingMore}
+              disabled={loadingMore}
+              style={styles.loadMore}
+              contentStyle={styles.buttonContent}
+            >
+              {t('loadMore')}
+            </Button>
+          ) : undefined
+        }
+        columnWrapperStyle={numColumns > 1 ? styles.gridRow : undefined}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
+        refreshing={false}
+        onRefresh={() => void refreshRows()}
+      />
 
       <Portal>
-        <Dialog visible={Boolean(editingRow) || Object.keys(formValues).length > 0} onDismiss={closeForm}>
-          <Dialog.Title>{editingRow ? t('editEntity', { singularTitle }) : t('addEntity', { singularTitle })}</Dialog.Title>
-          <Dialog.ScrollArea style={styles.dialogScrollArea}>
-            <ScrollView contentContainerStyle={styles.formFields}>
-              {fields
-                .filter((field) => !(editingRow && field.hideOnEdit))
-                .map((field) => (
+        {formOpen ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+              <View style={[styles.sheetHeader, { borderBottomColor: colors.outline, backgroundColor: colors.surface }]}>
+                <IconButton icon="close" size={24} onPress={closeForm} accessibilityLabel={t('close')} disabled={saving} />
+                <Text variant="titleLarge" style={styles.sheetTitle} numberOfLines={1}>
+                  {editingRow ? t('editEntity', { singularTitle }) : t('addEntity', { singularTitle })}
+                </Text>
+              </View>
+              <ScrollView contentContainerStyle={styles.formFields} keyboardShouldPersistTaps="handled">
+                {visibleFields.map((field) => (
                   <FormFieldInput
                     key={field.key}
-                    field={field}
+                    field={field.getOptions ? { ...field, options: field.getOptions(formValues) } : field}
                     value={formValues[field.key] ?? ''}
-                    onChange={(value) => setFormValues((current) => ({ ...current, [field.key]: value }))}
+                    onOpenDate={datePicker.open}
+                    onChange={(value) => {
+                      setFormError(null);
+                      setFormValues((current) => ({ ...current, [field.key]: value }));
+                    }}
                   />
                 ))}
-            </ScrollView>
-          </Dialog.ScrollArea>
-          <Dialog.Actions>
-            <Button onPress={closeForm} disabled={saving}>{t('cancel')}</Button>
-            <Button mode="contained" onPress={saveRow} loading={saving}>{t('save')}</Button>
-          </Dialog.Actions>
-        </Dialog>
+              </ScrollView>
+              <View style={[styles.sheetFooter, { borderTopColor: colors.outline, backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+                {formError ? (
+                  <View style={[styles.errorBox, { backgroundColor: colors.errorContainer }]}>
+                    <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.error} />
+                    <Text variant="bodyMedium" style={{ color: colors.error, flex: 1 }}>{formError}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.sheetButtons}>
+                  <Button mode="outlined" onPress={closeForm} disabled={saving} style={styles.flex} contentStyle={styles.buttonContent}>
+                    {t('cancel')}
+                  </Button>
+                  <Button mode="contained" icon="check" onPress={() => void saveRow()} loading={saving} disabled={saving} style={styles.flex} contentStyle={styles.buttonContent}>
+                    {t('save')}
+                  </Button>
+                </View>
+              </View>
+            </KeyboardAvoidingView>
+          </View>
+        ) : null}
+
+        {datePicker.element}
 
         <Dialog visible={exportDialogVisible} onDismiss={() => !exporting && setExportDialogVisible(false)}>
           <Dialog.Title>{t('exportDialog.title', { title })}</Dialog.Title>
-          <Dialog.Content style={styles.formFields}>
-            <Text variant="bodyMedium" style={{ writingDirection: textDirection }}>{t('exportDialog.message')}</Text>
+          <Dialog.Content style={styles.dialogContent}>
+            <Text variant="bodyMedium">{t('exportDialog.message')}</Text>
             <TextInput
               mode="outlined"
               label={t('exportDialog.fileName')}
@@ -491,22 +802,59 @@ export function CollectionTableScreen({
           </Dialog.Actions>
         </Dialog>
 
-        <Dialog visible={Boolean(viewingRow)} onDismiss={() => setViewingRow(null)}>
-          <Dialog.Title>{t('entityDetails', { singularTitle })}</Dialog.Title>
-          <Dialog.ScrollArea style={styles.dialogScrollArea}>
-            <ScrollView contentContainerStyle={styles.detailFields}>
-              {columns.filter((column) => column.key !== 'actions').map((column) => (
-                <View key={column.key} style={styles.detailRow}>
-                  <Text variant="labelMedium" style={{ color: colors.textSecondary }}>{column.label}</Text>
-                  <Text variant="bodyMedium" selectable>{displayValue(viewingRow?.[column.key], t('Yes'), t('No'))}</Text>
-                </View>
-              ))}
+        {viewingRow ? (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.outline, backgroundColor: colors.surface }]}>
+              <IconButton icon="arrow-left" size={24} onPress={() => setViewingRow(null)} accessibilityLabel={t('close')} />
+              <View style={styles.flex}>
+                <Text variant="titleLarge" style={styles.sheetTitle} numberOfLines={1}>
+                  {cardTitleKey ? formatValue(cardTitleKey, viewingRow[cardTitleKey]) : t('entityDetails', { singularTitle })}
+                </Text>
+                {cardSubtitleKey ? (
+                  <Text variant="bodyMedium" style={{ color: colors.textSecondary }} numberOfLines={1}>
+                    {formatValue(cardSubtitleKey, viewingRow[cardSubtitleKey])}
+                  </Text>
+                ) : null}
+              </View>
+              {cardStatusKey && viewingRow[cardStatusKey] ? <StatusBadge value={String(viewingRow[cardStatusKey])} /> : null}
+            </View>
+            {/* Padding lives inside the scroll content, so the scrollbar sits at the
+                screen edge instead of on top of the values. */}
+            <ScrollView style={styles.flex} contentContainerStyle={styles.detailFields}>
+              <View style={[styles.detailCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
+                {detailItems.map((item, index) => (
+                  <View
+                    key={item.key}
+                    style={[styles.detailRow, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.outline }]}
+                  >
+                    <Text variant="bodyMedium" style={[styles.detailLabel, { color: colors.textSecondary }]}>{item.label}</Text>
+                    <Text variant="bodyLarge" style={styles.detailValue} selectable>
+                      {formatValue(item.key, viewingRow[item.key])}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             </ScrollView>
-          </Dialog.ScrollArea>
-          <Dialog.Actions>
-            <Button onPress={() => setViewingRow(null)}>{t('close')}</Button>
-          </Dialog.Actions>
-        </Dialog>
+            <View style={[styles.sheetFooter, styles.detailFooter, { borderTopColor: colors.outline, backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
+              {renderExtraActions ? renderExtraActions(viewingRow) : null}
+              <View style={styles.flex} />
+              {canDelete ? (
+                <TableActionButton
+                  icon="delete-outline"
+                  iconColor={colors.error}
+                  containerColor={colors.errorContainer}
+                  accessibilityLabel={t('deleteConfirmTitle', { singularTitle })}
+                  onPress={() => removeRow(viewingRow)}
+                />
+              ) : null}
+              {canEdit ? (
+                <Button mode="contained" icon="pencil-outline" onPress={() => openEdit(viewingRow)} contentStyle={styles.buttonContent}>
+                  {t('edit')}
+                </Button>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
       </Portal>
     </View>
   );
@@ -516,65 +864,207 @@ function FormFieldInput({
   field,
   value,
   onChange,
+  onOpenDate,
 }: {
   field: FormField;
   value: string | boolean;
   onChange: (value: string | boolean) => void;
+  onOpenDate?: (value: string, onPick: (picked: string) => void) => void;
 }) {
-  const [menuVisible, setMenuVisible] = useState(false);
+  const { t } = useTranslation('common');
+  const colors = useTheme();
+  const label = field.required ? `${field.label} *` : field.label;
+
   if (field.type === 'toggle') {
     return (
-      <View style={styles.toggleField}>
-        <Text variant="bodyMedium" style={{ flex: 1 }}>{field.label}</Text>
+      <Pressable
+        onPress={() => onChange(!value)}
+        style={[styles.toggleField, { borderColor: colors.outline, backgroundColor: colors.surface }]}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: Boolean(value) }}
+      >
+        <Text variant="bodyLarge" style={styles.flex}>{field.label}</Text>
         <Switch value={Boolean(value)} onValueChange={onChange} />
-      </View>
+      </Pressable>
     );
   }
 
   if (field.type === 'select') {
-    const selected = field.options?.find((option) => option.value === value);
+    return <SelectField field={field} label={label} value={String(value ?? '')} onChange={onChange} />;
+  }
+
+  if (field.type === 'date') {
+    const current = String(value ?? '');
+    const shortcuts = [
+      { label: t('today'), days: 0 },
+      { label: t('tomorrow'), days: 1 },
+      { label: t('inDays', { count: 3 }), days: 3 },
+      { label: t('inDays', { count: 7 }), days: 7 },
+    ];
     return (
-      <Menu
-        visible={menuVisible}
-        onDismiss={() => setMenuVisible(false)}
-        anchor={
-          <Pressable onPress={() => setMenuVisible(true)}>
-            <TextInput
-              mode="outlined"
-              label={field.label}
-              value={selected?.label ?? ''}
-              editable={false}
-              right={<TextInput.Icon icon="menu-down" />}
-            />
-          </Pressable>
-        }
-      >
-        {field.options?.map((option) => (
-          <Menu.Item
-            key={option.value}
-            title={option.label}
-            onPress={() => {
-              onChange(option.value);
-              setMenuVisible(false);
-            }}
-          />
-        ))}
-      </Menu>
+      <View style={styles.fieldBlock}>
+        <DateField
+          label={label}
+          value={current}
+          displayValue={formatDisplayDate(current)}
+          placeholder={t('pickDate')}
+          onPress={() => onOpenDate?.(current, (picked) => onChange(picked))}
+        />
+        {/* Quick buttons for common dates; the calendar above is for any other day. */}
+        <View style={styles.chipRow}>
+          {shortcuts.map((shortcut) => {
+            const date = addDaysToInput(shortcut.days);
+            return (
+              <Chip key={shortcut.days} compact selected={current === date} showSelectedOverlay onPress={() => onChange(date)}>
+                {shortcut.label}
+              </Chip>
+            );
+          })}
+        </View>
+      </View>
     );
   }
 
   const keyboardType: KeyboardTypeOptions =
-    field.type === 'number' || field.type === 'decimal' ? 'decimal-pad' : field.key === 'phone' ? 'phone-pad' : 'default';
+    field.type === 'number' || field.type === 'decimal'
+      ? 'decimal-pad'
+      : field.type === 'phone'
+        ? 'phone-pad'
+        : field.type === 'email'
+          ? 'email-address'
+          : 'default';
+
   return (
-    <TextInput
-      mode="outlined"
-      label={field.label}
-      value={String(value)}
-      onChangeText={onChange}
-      keyboardType={keyboardType}
-      secureTextEntry={field.type === 'password'}
-      autoCapitalize={field.key === 'email' ? 'none' : 'sentences'}
-    />
+    <View style={styles.fieldBlock}>
+      <TextInput
+        mode="outlined"
+        label={label}
+        value={String(value)}
+        onChangeText={onChange}
+        keyboardType={keyboardType}
+        multiline={field.type === 'multiline'}
+        numberOfLines={field.type === 'multiline' ? 3 : 1}
+        secureTextEntry={field.type === 'password'}
+        autoCapitalize={field.type === 'email' || field.type === 'password' ? 'none' : 'sentences'}
+        autoCorrect={field.type !== 'email' && field.type !== 'password'}
+      />
+      {field.helper ? (
+        <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{field.helper}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Opens a searchable list, so picking one customer out of hundreds stays easy. */
+function SelectField({
+  field,
+  label,
+  value,
+  onChange,
+}: {
+  field: FormField;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation('common');
+  const colors = useTheme();
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const options = useMemo(() => field.options ?? [], [field.options]);
+  const selected = options.find((option) => option.value === value);
+  const searchable = options.length > 6;
+  const visibleOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(
+      (option) => option.label.toLowerCase().includes(q) || option.description?.toLowerCase().includes(q),
+    );
+  }, [options, query]);
+
+  useEffect(() => {
+    if (!open) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setOpen(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [open]);
+
+  return (
+    <View style={styles.fieldBlock}>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={field.label}>
+        <View pointerEvents="none">
+          <TextInput
+            mode="outlined"
+            label={label}
+            value={selected ? (selected.description ? `${selected.label} · ${selected.description}` : selected.label) : ''}
+            placeholder={t('tapToChoose')}
+            editable={false}
+            right={<TextInput.Icon icon="menu-down" />}
+          />
+        </View>
+      </Pressable>
+      {field.helper ? <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{field.helper}</Text> : null}
+
+      {open ? (
+        <Portal>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.outline, backgroundColor: colors.surface }]}>
+              <IconButton icon="arrow-left" size={24} onPress={() => setOpen(false)} accessibilityLabel={t('close')} />
+              <Text variant="titleLarge" style={styles.sheetTitle} numberOfLines={1}>{field.label}</Text>
+            </View>
+            {searchable ? (
+              <Searchbar
+                placeholder={t('Search')}
+                value={query}
+                onChangeText={setQuery}
+                autoFocus
+                style={[styles.search, styles.pickerSearch, { backgroundColor: colors.surface, borderColor: colors.outline }]}
+              />
+            ) : null}
+            <FlatList
+              data={field.required ? visibleOptions : [{ label: t('none'), value: '' }, ...visibleOptions]}
+              keyExtractor={(option) => option.value || 'none'}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.four }}
+              ListEmptyComponent={
+                <Text variant="bodyLarge" style={[styles.emptyPicker, { color: colors.textSecondary }]}>{t('noMatches')}</Text>
+              }
+              renderItem={({ item: option }) => {
+                const active = option.value === value;
+                return (
+                  <Pressable
+                    onPress={() => {
+                      onChange(option.value);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                    style={({ pressed }) => [
+                      styles.optionRow,
+                      { borderBottomColor: colors.outline },
+                      active && { backgroundColor: colors.backgroundSelected },
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={styles.flex}>
+                      <Text variant="bodyLarge" style={active ? { color: colors.primary, fontWeight: '700' } : undefined}>
+                        {option.label}
+                      </Text>
+                      {'description' in option && option.description ? (
+                        <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>{option.description}</Text>
+                      ) : null}
+                    </View>
+                    {active ? <MaterialCommunityIcons name="check" size={22} color={colors.primary} /> : null}
+                  </Pressable>
+                );
+              }}
+            />
+          </View>
+        </Portal>
+      ) : null}
+    </View>
   );
 }
 
@@ -589,22 +1079,26 @@ function displayValue(value: unknown, yesLabel = 'Yes', noLabel = 'No') {
   return String(value);
 }
 
-function StatusBadge({ value }: { value: string }) {
+const STATUS_COLORS: Record<string, { background: string; text: string; icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'] }> = {
+  pending: { background: '#fff3e0', text: '#b45309', icon: 'clock-outline' },
+  processing: { background: '#fff3e0', text: '#b45309', icon: 'progress-clock' },
+  in_progress: { background: '#e3f2fd', text: '#1565c0', icon: 'scissors-cutting' },
+  completed: { background: '#e8f5e9', text: '#2e7d32', icon: 'check-circle-outline' },
+  active: { background: '#e8f5e9', text: '#2e7d32', icon: 'check-circle-outline' },
+  delivered: { background: '#ede7f6', text: '#5e35b1', icon: 'handshake-outline' },
+  failed: { background: '#ffebee', text: '#b3261e', icon: 'alert-circle-outline' },
+  blocked: { background: '#ffebee', text: '#b3261e', icon: 'block-helper' },
+};
+
+export function StatusBadge({ value }: { value: string }) {
   const { t } = useTranslation(['orders', 'adminUsers', 'jobs', 'common']);
   const normalized = value.toLowerCase();
-  const palette = normalized === 'completed' || normalized === 'active'
-    ? { background: '#e8f5e9', text: '#2e7d32' }
-    : normalized === 'failed' || normalized === 'blocked'
-      ? { background: '#ffebee', text: '#b3261e' }
-      : normalized === 'pending' || normalized === 'processing'
-        ? { background: '#fff3e0', text: '#ed6c02' }
-        : normalized === 'in_progress'
-          ? { background: '#e3f2fd', text: '#1565c0' }
-          : { background: '#eceff1', text: '#455a64' };
+  const palette = STATUS_COLORS[normalized] ?? { background: '#eceff1', text: '#455a64', icon: 'information-outline' as const };
 
   return (
     <View style={[styles.statusBadge, { backgroundColor: palette.background }]}>
-      <Text variant="labelSmall" style={{ color: palette.text, fontWeight: '700' }}>
+      <MaterialCommunityIcons name={palette.icon} size={14} color={palette.text} />
+      <Text variant="labelMedium" style={{ color: palette.text, fontWeight: '700' }} numberOfLines={1}>
         {t(`orders:status.${normalized}`, {
           defaultValue: t(`adminUsers:status.${value}`, {
             defaultValue: t(`jobs:status.${value.toUpperCase()}`, { defaultValue: value.replaceAll('_', ' ') }),
@@ -617,31 +1111,76 @@ function StatusBadge({ value }: { value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pageHeader: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two, paddingBottom: Spacing.one, gap: Spacing.two, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center' },
-  pageTitleGroup: { flexDirection: 'column', alignItems: 'flex-start', flex: 1, minWidth: 0, justifyContent: 'flex-start', width: '100%', gap: Spacing.two },
-  titleRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginBottom: Spacing.two },
+  flex: { flex: 1 },
+  listContent: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.six },
+  pageHeader: { paddingTop: Spacing.two, paddingBottom: Spacing.two, gap: Spacing.three },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   titleCopy: { gap: 2, flex: 1, minWidth: 0 },
   title: { fontWeight: '700' },
-  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'stretch', gap: Spacing.two },
-  headerButton: { maxWidth: '100%', flexShrink: 1 },
   refreshButton: { margin: 0 },
-  search: { marginHorizontal: Spacing.three, marginBottom: Spacing.three, borderWidth: StyleSheet.hairlineWidth },
-  loadState: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  loadError: { color: '#b3261e', paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  table: { borderWidth: 1, borderRadius: 12, marginHorizontal: Spacing.three, marginBottom: Spacing.four, overflow: 'hidden' },
-  tableHeader: { flexDirection: 'row', minHeight: 48, borderBottomWidth: 1, alignItems: 'center' },
-  headerCell: { paddingHorizontal: Spacing.two, paddingVertical: Spacing.two, fontWeight: '700' },
-  tableBody: { maxHeight: 520 },
-  tableRow: { flexDirection: 'row', minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
-  cell: { paddingHorizontal: Spacing.two, paddingVertical: Spacing.two },
-  statusCell: { alignItems: 'flex-start' },
-  statusBadge: { borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
-  rowActions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingHorizontal: Spacing.two, overflow: 'hidden' },
-  actionButton: { margin: 0, width: ACTION_BUTTON_SIZE, height: ACTION_BUTTON_SIZE },
-  emptyRow: { minHeight: 90, justifyContent: 'center', alignItems: 'center' },
-  dialogScrollArea: { maxHeight: 520 },
-  formFields: { gap: Spacing.three, paddingVertical: Spacing.two },
-  detailFields: { gap: Spacing.three, paddingVertical: Spacing.three },
-  detailRow: { gap: Spacing.one },
-  toggleField: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
+  addButton: { flexGrow: 1 },
+  buttonContent: { minHeight: 48 },
+  search: { borderWidth: StyleSheet.hairlineWidth, elevation: 0 },
+  searchInput: { minHeight: 0 },
+  pickerSearch: { margin: Spacing.three },
+  filterRow: { gap: Spacing.two, paddingRight: Spacing.three },
+  dateFilter: { gap: Spacing.two },
+  filterChip: { height: 40, justifyContent: 'center' },
+  filterChipText: { fontSize: 14 },
+  errorBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: 12 },
+  gridRow: { gap: Spacing.three },
+  card: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: Spacing.three,
+    marginBottom: Spacing.three,
+    gap: Spacing.three,
+  },
+  cardInGrid: { flex: 1 },
+  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  cardTitleBlock: { flex: 1, minWidth: 0, gap: 2 },
+  cardTitle: { fontWeight: '700' },
+  cardBody: { flexDirection: 'row', flexWrap: 'wrap', rowGap: Spacing.three },
+  cardField: { width: '50%', paddingRight: Spacing.two, gap: 2 },
+  cardFieldLabel: { textTransform: 'uppercase', letterSpacing: 0.4 },
+  cardActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.two,
+  },
+  actionButton: { margin: 0, width: 44, height: 44, borderRadius: 12 },
+  pressed: { opacity: 0.75 },
+  emptyState: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, paddingVertical: Spacing.six, paddingHorizontal: Spacing.four },
+  loadMore: { marginTop: Spacing.one, marginBottom: Spacing.four },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingRight: Spacing.three, borderBottomWidth: StyleSheet.hairlineWidth },
+  sheetTitle: { flex: 1, fontWeight: '700' },
+  sheetFooter: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.two },
+  sheetButtons: { flexDirection: 'row', gap: Spacing.three },
+  formFields: { gap: Spacing.three, padding: Spacing.three, paddingBottom: Spacing.five },
+  fieldBlock: { gap: Spacing.one },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.one },
+  toggleField: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: Spacing.three,
+  },
+  optionRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth },
+  emptyPicker: { textAlign: 'center', padding: Spacing.five },
+  dialogContent: { gap: Spacing.three },
+  detailFields: { padding: Spacing.three, paddingBottom: Spacing.five },
+  detailCard: { borderWidth: 1, borderRadius: 16, paddingHorizontal: Spacing.three },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingVertical: Spacing.two },
+  detailLabel: { flex: 1 },
+  detailValue: { flex: 1.2, textAlign: 'right', fontWeight: '600' },
+  detailFooter: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.two },
+  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: Spacing.two + 2, paddingVertical: Spacing.one, maxWidth: 160 },
 });
