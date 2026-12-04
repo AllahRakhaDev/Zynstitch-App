@@ -18,3 +18,4 @@ export type {
   ExportJob,
   ExportJobResponse,
 } from '@/types/jobs.types';
+export type { DashboardOrder, DashboardStats } from '@/types/dashboard.types';

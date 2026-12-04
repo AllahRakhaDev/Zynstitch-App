@@ -1,0 +1,29 @@
+{
+  "loadFailed": "Could not load the dashboard.",
+  "money": {
+    "title": "Money",
+    "total": "Total order value",
+    "totalHint": "All orders",
+    "collected": "Collected",
+    "collectedHint": "Advance received",
+    "toCollect": "Still to collect",
+    "toCollectHint": "Price minus advance"
+  },
+  "charts": {
+    "monthly": "Orders per month",
+    "monthlyHint": "Last 6 months · tap a bar for the value",
+    "orders": "Orders",
+    "value": "Value",
+    "byStatus": "Orders by status",
+    "byStatusHint": "All orders"
+  },
+  "due": {
+    "title": "Due soon",
+    "overdue": "Overdue",
+    "today": "Due today",
+    "next7": "Next 7 days",
+    "dueOn": "Due {{date}}",
+    "empty": "Nothing due in the next 7 days."
+  },
+  "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+}

@@ -32,6 +32,9 @@ export const endpoints = {
     photoUploadUrl: '/api/users/profile/photo-upload-url',
     shopLogo: '/api/users/profile/logo',
   },
+  dashboard: {
+    stats: '/api/dashboard',
+  },
   support: {
     contact: '/api/support',
   },

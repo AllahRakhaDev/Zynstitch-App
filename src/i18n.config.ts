@@ -4,6 +4,7 @@ import { initReactI18next } from 'react-i18next';
 import enAdminUsers from './locales/en/adminUsers.json';
 import enCommon from './locales/en/common.json';
 import enCustomers from './locales/en/customers.json';
+import enDashboard from './locales/en/dashboard.json';
 import enJobs from './locales/en/jobs.json';
 import enMeasurements from './locales/en/measurements.json';
 import enOrders from './locales/en/orders.json';
@@ -13,6 +14,7 @@ import enUsers from './locales/en/users.json';
 import urAdminUsers from './locales/ur/adminUsers.json';
 import urCommon from './locales/ur/common.json';
 import urCustomers from './locales/ur/customers.json';
+import urDashboard from './locales/ur/dashboard.json';
 import urJobs from './locales/ur/jobs.json';
 import urMeasurements from './locales/ur/measurements.json';
 import urOrders from './locales/ur/orders.json';
@@ -29,6 +31,7 @@ const resources = {
     orders: enOrders,
     adminUsers: enAdminUsers,
     jobs: enJobs,
+    dashboard: enDashboard,
   },
   ur: {
     common: urCommon,
@@ -39,6 +42,7 @@ const resources = {
     orders: urOrders,
     adminUsers: urAdminUsers,
     jobs: urJobs,
+    dashboard: urDashboard,
   },
 };
 
@@ -51,7 +55,7 @@ i18n.use(initReactI18next).init({
   },
   supportedLngs: ['en', 'ur'],
   defaultNS: 'common',
-  ns: ['common', 'customers', 'measurements', 'sidebar', 'users', 'orders', 'adminUsers', 'jobs'],
+  ns: ['common', 'customers', 'measurements', 'sidebar', 'users', 'orders', 'adminUsers', 'jobs', 'dashboard'],
   react: {
     useSuspense: false,
     bindI18n: 'languageChanged loaded',
