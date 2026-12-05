@@ -2,81 +2,46 @@
   "login": {
     "title": "Sign In",
     "fields": {
-      "email": "Email Address",
-      "password": "Password"
+      "phone": "Mobile number",
+      "pin": "PIN"
+    },
+    "placeholders": {
+      "phone": "03001234567"
     },
     "actions": {
-      "submit": "Login",
-      "showPassword": "Show password",
-      "hidePassword": "Hide password",
-      "forgotPassword": "Forgot Password"
+      "submit": "Sign In",
+      "showPin": "Show PIN",
+      "hidePin": "Hide PIN"
     },
     "messages": {
-      "loginSuccess": "Login successful!",
-      "invalidCredentials": "Invalid email or password",
-      "accountBlocked": "Your account has been blocked. Please contact support.",
+      "loginSuccess": "Signed in successfully.",
+      "invalidCredentials": "Invalid mobile number or PIN.",
+      "tooManyAttempts": "Too many wrong attempts. Please try again in 15 minutes.",
+      "accountBlocked": "Your account has been blocked. Please contact Zynstitch support.",
+      "accountSuspended": "Your account has been suspended. Please contact Zynstitch support.",
+      "accessExpired": "Your Zynstitch access has expired. Please contact Zynstitch support to renew.",
+      "sessionEnded": "Your session has ended. Please sign in again.",
+      "pinChangeRequired": "Please set a new PIN to continue.",
+      "forgotPin": "Forgot your PIN? Contact Zynstitch support.",
       "unexpectedError": "Something went wrong. Please try again."
     },
     "errors": {
-      "invalidEmail": "Invalid email address",
-      "emailRequired": "Email is required",
-      "passwordMin": "Password must be at least 6 characters",
-      "passwordRequired": "Password is required"
+      "phoneRequired": "Mobile number is required.",
+      "invalidPhone": "Enter a mobile number like 03001234567.",
+      "pinRequired": "PIN is required.",
+      "invalidPin": "PIN must be 6 to 8 digits.",
+      "weakPin": "This PIN is too easy to guess."
     }
   },
-  "signup": {
-    "errors": {
-      "nameRequired": "Name is required",
-      "invalidEmail": "Invalid email address",
-      "emailRequired": "Email is required",
-      "passwordMin": "Password must be at least 6 characters",
-      "passwordRequired": "Password is required"
-    }
+  "support": {
+    "whatsapp": "WhatsApp",
+    "call": "Call",
+    "contact": "Contact Zynstitch support"
   },
-  "forgotPassword": {
-    "title": "Forgot Password",
-    "description": "Enter your email address and we will send you a link to reset your password.",
-    "fields": {
-      "email": "Email Address"
-    },
-    "actions": {
-      "submit": "Send Reset Link",
-      "backToLogin": "Back to Sign In"
-    },
-    "messages": {
-      "emailSent": "If an account exists for that email, a reset link has been sent.",
-      "tooManyRequests": "Too many reset requests. Please wait a while and try again.",
-      "unexpectedError": "Something went wrong. Please try again."
-    },
-    "errors": {
-      "invalidEmail": "Invalid email address",
-      "emailRequired": "Email is required"
-    }
-  },
-  "resetPassword": {
-    "title": "Reset Password",
-    "description": "Enter your new password below.",
-    "fields": {
-      "password": "New Password",
-      "confirmPassword": "Confirm Password"
-    },
-    "actions": {
-      "submit": "Reset Password",
-      "backToLogin": "Back to Sign In",
-      "requestNewLink": "Request a new reset link"
-    },
-    "messages": {
-      "success": "Your password has been reset. Please sign in with your new password.",
-      "invalidToken": "This reset link is invalid or has already been used.",
-      "expiredToken": "This reset link has expired. Please request a new one.",
-      "unexpectedError": "Something went wrong. Please try again."
-    },
-    "errors": {
-      "passwordMin": "Password must be at least 6 characters",
-      "passwordRequired": "Password is required",
-      "confirmPasswordRequired": "Please confirm your password",
-      "passwordMismatch": "Passwords must match"
-    }
+  "setPin": {
+    "title": "Set a new PIN",
+    "description": "Your PIN was reset by Zynstitch support. Choose a new PIN to continue.",
+    "signOut": "Sign out"
   },
   "profile": {
     "editProfile": "Edit Profile",
@@ -91,7 +56,7 @@
     "saveChanges": "Save Changes",
     "saveProfile": "Save profile",
     "profileDetails": "Profile details",
-    "email": "Email",
+    "email": "Email (optional)",
     "company": "Company",
     "cancel": "Cancel",
     "updateSuccess": "Profile updated successfully!",
@@ -102,31 +67,55 @@
     "uploadTimeout": "Upload is taking too long. Please check your internet connection.",
     "invalidImageType": "Only JPG, PNG, or WebP images are allowed.",
     "imageTooLarge": "Image size must be less than 5 MB.",
-    "changePassword": {
-      "currentPassword": "Current Password",
-      "newPassword": "New Password",
-      "confirmPassword": "Confirm New Password",
-      "submit": "Update Password",
-      "updating": "Updating...",
-      "messages": {
-        "success": "Your password has been updated. Please sign in with your new password.",
-        "incorrectCurrentPassword": "Current password is incorrect.",
-        "unauthorized": "You must be signed in to change your password.",
-        "unexpectedError": "Something went wrong. Please try again."
-      },
-      "errors": {
-        "currentPasswordRequired": "Current password is required",
-        "newPasswordRequired": "New password is required",
-        "confirmPasswordRequired": "Please confirm your new password",
-        "passwordMin": "Password must be at least 6 characters",
-        "passwordMismatch": "Passwords must match",
-        "sameAsCurrent": "New password must be different from your current password"
-      }
-    },
     "changePhoto": "Change photo",
     "removePhoto": "Remove photo",
     "photoUploaded": "Profile photo updated",
     "photoRemoved": "Profile photo removed",
-    "uploadNotConfigured": "Photo uploads are not configured on the server."
+    "uploadNotConfigured": "Photo uploads are not configured on the server.",
+    "shopLogo": "Shop logo",
+    "shopLogoHint": "Shown at the top of the app and website, and on your measurement PDFs.",
+    "uploadLogo": "Upload logo",
+    "changeLogo": "Change logo",
+    "removeLogo": "Remove logo",
+    "logoRules": "JPG, PNG or WebP, up to 2 MB. A logo with a white or clear background looks best.",
+    "logoUploaded": "Shop logo updated",
+    "logoRemoved": "Shop logo removed",
+    "logoNotSaved": "The logo was not saved on the server. Please restart or update the backend, then try again.",
+    "mobileNumber": "Mobile number",
+    "mobileReadOnly": "Contact Zynstitch support to change your mobile number.",
+    "errors": {
+      "invalidEmail": "Enter a valid email address.",
+      "emailTaken": "This email is already used by another account."
+    },
+    "changePin": {
+      "title": "Change PIN",
+      "currentPin": "Current PIN",
+      "newPin": "New PIN",
+      "confirmPin": "Confirm new PIN",
+      "hint": "6 to 8 digits. Avoid repeated or sequential digits and the end of your mobile number.",
+      "submit": "Update PIN",
+      "updating": "Updating...",
+      "messages": {
+        "success": "Your PIN has been changed. Other devices have been signed out.",
+        "incorrectCurrentPin": "Current PIN is incorrect.",
+        "unexpectedError": "Something went wrong. Please try again."
+      },
+      "errors": {
+        "currentPinRequired": "Current PIN is required.",
+        "confirmPinRequired": "Please confirm your new PIN.",
+        "pinMismatch": "PINs do not match.",
+        "sameAsCurrent": "New PIN must be different from the current PIN."
+      }
+    },
+    "access": {
+      "title": "Zynstitch access",
+      "validUntil": "Valid until {{date}}",
+      "trialUntil": "Free trial until {{date}}",
+      "daysLeft": "{{count}} days left",
+      "dayLeft": "1 day left",
+      "expiresToday": "Expires today ({{date}})",
+      "overdue": "Payment overdue since {{date}}. Please renew now to avoid interruption.",
+      "renew": "Renew / contact Zynstitch support"
+    }
   }
 }

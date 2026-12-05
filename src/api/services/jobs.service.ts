@@ -1,6 +1,5 @@
 import { apiClient, getErrorMessage } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
-import type { ServiceResponse } from '@/types/serviceResponse.types';
 import type {
   CreateExportJobPayload,
   ExportJob,
@@ -73,20 +72,6 @@ export async function getJobDownloadUrl(
       success: false,
       data: null,
       message: getErrorMessage(error, 'serviceMessages.downloadFail'),
-    };
-  }
-}
-
-/** SUPER_ADMIN only: ask the export worker to process pending jobs now. */
-export async function triggerJobsProcessing(): Promise<ServiceResponse<null>> {
-  try {
-    const { data } = await apiClient.post<ServiceResponse<null>>(endpoints.jobs.process);
-    return data;
-  } catch (error) {
-    return {
-      success: false,
-      data: null,
-      message: getErrorMessage(error, 'serviceMessages.cronTriggerFail'),
     };
   }
 }

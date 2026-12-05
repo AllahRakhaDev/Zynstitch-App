@@ -1,9 +1,27 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-const configuredApiUrl = (
-  process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000'
-).replace(/\/$/, '');
+import { normalizePhone } from '@/utils/account';
+
+/**
+ * Base URL of the Zynstitch NestJS backend (zynstitch-app-backend), without `/api`.
+ * Set `EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL` in `.env.local`; locally the backend runs on port 8000.
+ * Expo only inlines variables referenced literally as `process.env.EXPO_PUBLIC_…`.
+ */
+const LOCAL_DEFAULT_API_URL = 'http://localhost:8000';
+const rawApiUrl = process.env.EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL?.trim();
+
+if (!rawApiUrl) {
+  // Release builds must point at a real server; dev builds fall back to the local backend.
+  const message = `EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL is not set; using ${LOCAL_DEFAULT_API_URL}.`;
+  if (__DEV__) console.warn(message);
+  else console.error(message);
+}
+if (__DEV__ && process.env.EXPO_PUBLIC_API_URL) {
+  console.warn('EXPO_PUBLIC_API_URL was renamed to EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL and is ignored. Update your .env.local.');
+}
+
+const configuredApiUrl = (rawApiUrl || LOCAL_DEFAULT_API_URL).replace(/\/$/, '');
 
 function metroDevHost(): string | null {
   const hostUri =
@@ -45,6 +63,17 @@ function resolveApiUrl(url: string): string {
   return url;
 }
 
+/**
+ * Zynstitch support mobile number (WhatsApp + call) shown on the login screen,
+ * on access-denied messages and on the renew reminder. Any accepted form
+ * (`03001234567`, `923001234567`); stored as `92…`, or null when unset/invalid.
+ */
+const supportPhone = normalizePhone(process.env.EXPO_PUBLIC_SUPPORT_PHONE);
+if (__DEV__ && process.env.EXPO_PUBLIC_SUPPORT_PHONE && !supportPhone) {
+  console.warn('EXPO_PUBLIC_SUPPORT_PHONE is not a valid mobile number (use 03001234567); support buttons are hidden.');
+}
+
 export const env = {
   apiUrl: resolveApiUrl(configuredApiUrl),
+  supportPhone,
 } as const;

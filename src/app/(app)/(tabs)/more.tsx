@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import { useThemeMode } from '@/providers/ThemeProvider';
-import { ROLES } from '@/types/users.types';
+import { formatPhone } from '@/utils/account';
 
 export default function MoreScreen() {
   const { t } = useTranslation(['sidebar', 'common']);
@@ -19,7 +19,7 @@ export default function MoreScreen() {
   const pathname = usePathname();
   const { user, signOut } = useSession();
   const { language, setLanguage } = useThemeMode();
-  const sections = getMoreMenuSections(user?.role ?? ROLES.ADMIN);
+  const sections = getMoreMenuSections();
 
   const toggleLanguage = () => {
     setLanguage(language === 'en' ? 'ur' : 'en');
@@ -102,7 +102,7 @@ export default function MoreScreen() {
         </View>
         <View style={styles.accountCopy}>
           <Text variant="titleSmall">{user?.name ?? t('common:user')}</Text>
-          <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{user?.email}</Text>
+          <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{formatPhone(user?.phone)}</Text>
         </View>
       </View>
     </ScrollView>
@@ -111,7 +111,7 @@ export default function MoreScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  content: { padding: Spacing.four, paddingTop: Spacing.five, paddingBottom: Spacing.six, gap: Spacing.two },
+  content: { padding: Spacing.three, paddingTop: Spacing.five, paddingBottom: Spacing.six, gap: Spacing.two },
   title: { fontWeight: '700' },
   section: { gap: Spacing.two, marginTop: Spacing.three },
   sectionTitle: { textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '700', paddingHorizontal: Spacing.one },

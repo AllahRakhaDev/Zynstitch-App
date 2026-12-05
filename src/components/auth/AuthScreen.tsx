@@ -22,7 +22,7 @@ type Props = {
   footer?: ReactNode;
 };
 
-const authBackground = require('@/assets/images/auth-bg2.jpg');
+const authBackground = require('@/assets/images/login-bg.jpg');
 
 export function AuthScreen({ title, description, children, footer }: Props) {
   const colors = useTheme();

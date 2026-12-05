@@ -9,72 +9,76 @@
     "phone": "فون",
     "email": "ای میل",
     "address": "پتہ",
-    "actions": "عمل"
+    "actions": "ایکشن"
   },
   "messages": {
     "loading": "گاہک لوڈ ہو رہے ہیں...",
     "noData": "کوئی گاہک نہیں ملا۔"
   },
-  "addCustomer": "نیا گاہک شامل کریں",
-  "exportCustomers": " برآمد کریں",
+  "addCustomer": "نیا گاہک",
+  "exportCustomers": "ایکسپورٹ",
   "filters": {
     "search": {
       "label": "گاہک تلاش کریں",
-      "placeholder": "گاہک کے نام، ای میل یا فون کے ذریعے تلاش کریں"
+      "placeholder": "نام، فون یا ای میل سے تلاش کریں"
     },
     "date": {
       "label": "تاریخ",
-      "placeholder": "تاریخ منتخب کریں"
+      "placeholder": "تاریخ چنیں"
     }
   },
   "modal": {
-    "createTitle": "گاہک شامل کریں",
-    "updateTitle": "گاہک اپ ڈیٹ کریں",
+    "createTitle": "نیا گاہک",
+    "updateTitle": "گاہک ایڈٹ کریں",
     "fields": {
       "name": "نام",
-      "phone": "فون نمبر",
+      "phone": "موبائل نمبر",
       "email": "ای میل",
-      "address": "پتہ"
+      "address": "پتہ",
+      "emailOptional": "ای میل (اگر ہو)"
     },
     "actions": {
-      "create": "بنائیں",
-      "update": "اپ ڈیٹ کریں",
-      "creating": "بنایا جا رہا ہے...",
-      "updating": "اپ ڈیٹ کیا جا رہا ہے...",
-      "cancel": "منسوخ کریں"
-    }
+      "create": "سیو کریں",
+      "update": "اپڈیٹ کریں",
+      "creating": "سیو ہو رہا ہے...",
+      "updating": "اپڈیٹ ہو رہا ہے...",
+      "cancel": "کینسل"
+    },
+    "phoneHint": "مثال: 03001234567"
   },
   "confirmDeleteModal": {
-    "title": "گاہک حذف کریں",
-    "message": "کیا آپ واقعی اس گاہک کو حذف کرنا چاہتے ہیں؟",
+    "title": "گاہک ڈیلیٹ کریں",
+    "message": "کیا آپ یہ گاہک ڈیلیٹ کرنا چاہتے ہیں؟",
     "actions": {
-      "confirm": "حذف کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ڈیلیٹ",
+      "cancel": "کینسل"
     }
   },
   "confirmExportModal": {
-    "title": "گاہک برآمد کریں",
-    "message": "کیا آپ واقعی گاہکوں کا ڈیٹا برآمد کرنا چاہتے ہیں؟",
+    "title": "گاہکوں کی ایکسل فائل",
+    "message": "کیا آپ گاہکوں کی ایکسل فائل بنانا چاہتے ہیں؟",
     "actions": {
-      "confirm": "برآمد کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ایکسپورٹ",
+      "cancel": "کینسل"
     }
   },
   "serviceMessages": {
-    "fetchSuccess": "صارفین کامیابی سے حاصل ہوگئے",
-    "fetchFail": "صارفین حاصل کرنے میں ناکام",
-    "unauthorized": "آپ اس کارروائی کی اجازت نہیں رکھتے۔ براہِ کرم دوبارہ سائن اِن کریں یا اپنے منتظم (ایڈمنسٹریٹر) سے رابطہ کریں۔",
-    "notFound": "صارف نہیں ملا",
-    "duplicate": "ایک ہی نام، فون اور ای میل کے ساتھ صارف پہلے سے موجود ہے",
-    "createSuccess": "صارف کامیابی سے بنایا گیا",
-    "updateSuccess": "صارف کامیابی سے اپ ڈیٹ ہوا",
-    "saveFail": "صارف محفوظ کرنے میں ناکام",
-    "deleteSuccess": "صارف حذف کردیا گیا",
-    "deleteNotFound": "صارف نہیں ملا",
-    "deleteFail": "صارف حذف کرنے میں ناکام",
-    "exportJobCreated": "برآمدی کام کامیابی سے تخلیق کیا گیا",
-    "exportJobCreateFail": "برآمدی کام تخلیق کرنے میں ناکام",
-    "somethingWentWrong": "کچھ غلط ہوگیا۔"
+    "fetchSuccess": "گاہک لوڈ ہو گئے",
+    "fetchFail": "گاہک لوڈ نہیں ہو سکے",
+    "unauthorized": "آپ کا لاگ ان ختم ہو گیا ہے یا آپ کو اس کی اجازت نہیں۔ دوبارہ لاگ ان کریں۔",
+    "notFound": "گاہک نہیں ملا",
+    "duplicate": "یہ گاہک (اسی نام، فون اور ای میل کے ساتھ) پہلے سے موجود ہے",
+    "createSuccess": "گاہک شامل ہو گیا",
+    "updateSuccess": "گاہک اپڈیٹ ہو گیا",
+    "saveFail": "گاہک سیو نہیں ہو سکا",
+    "deleteSuccess": "گاہک ڈیلیٹ ہو گیا",
+    "deleteNotFound": "گاہک نہیں ملا",
+    "deleteFail": "گاہک ڈیلیٹ نہیں ہو سکا",
+    "exportJobCreated": "ایکسل فائل بن رہی ہے",
+    "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
+    "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
+    "invalidPhone": "موبائل نمبر غلط ہے۔ 03001234567 کی طرح 11 ہندسوں کا نمبر لکھیں۔",
+    "hasLinkedRecords": "اس گاہک کے آرڈر یا ناپ موجود ہیں۔ پہلے وہ ڈیلیٹ کریں۔"
   },
   "singularTitle": "گاہک"
 }

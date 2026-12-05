@@ -1,54 +1,54 @@
 {
-  "title": "ایکسپورٹ جابز",
-  "singularTitle": "جاب",
+  "title": "ایکسپورٹ فائلیں",
+  "singularTitle": "فائل",
   "breadcrumb": {
     "home": "ہوم",
-    "jobs": "کام"
+    "jobs": "ایکسپورٹ فائلیں"
   },
   "table": {
-    "entity": "اینٹیٹی",
+    "entity": "قسم",
     "status": "اسٹیٹس",
-    "createdAt": "تخلیق کی تاریخ",
+    "createdAt": "بننے کا وقت",
     "fileName": "فائل کا نام",
-    "actions": "عمل",
-    "error": "خرابی"
+    "actions": "ایکشن",
+    "error": "مسئلہ"
   },
   "filters": {
     "search": {
-      "label": "کسٹمر تلاش کریں",
-      "placeholder": "کسٹمر کے نام، ای میل یا فون سے تلاش کریں"
+      "label": "فائل تلاش کریں",
+      "placeholder": "فائل کے نام سے تلاش کریں"
     }
   },
   "messages": {
-    "loading": "جابز لوڈ ہو رہی ہیں...",
-    "noData": "کوئی جاب نہیں ملی۔"
+    "loading": "فائلیں لوڈ ہو رہی ہیں...",
+    "noData": "کوئی فائل نہیں ملی۔"
   },
   "confirmDeleteModal": {
-    "title": "جاب حذف کریں",
-    "message": "کیا آپ واقعی اس جاب کو حذف کرنا چاہتے ہیں؟",
+    "title": "فائل ڈیلیٹ کریں",
+    "message": "کیا آپ یہ فائل ڈیلیٹ کرنا چاہتے ہیں؟",
     "actions": {
-      "confirm": "حذف کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ڈیلیٹ",
+      "cancel": "کینسل"
     }
   },
   "serviceMessages": {
-    "fetchSuccess": "جابز کامیابی سے حاصل ہو گئیں",
-    "fetchFail": "جابز حاصل کرنے میں ناکام",
-    "unauthorized": "آپ اس کارروائی کی اجازت نہیں رکھتے۔ براہِ کرم دوبارہ سائن اِن کریں یا اپنے منتظم (ایڈمنسٹریٹر) سے رابطہ کریں۔",
-    "notFound": "جاب نہیں ملی",
-    "deleteSuccess": "جاب کامیابی سے حذف کر دی گئی",
-    "deleteNotFound": "جاب نہیں ملی",
-    "deleteFail": "جاب حذف کرنے میں ناکام",
-    "exportJobCreated": "برآمدی جاب کامیابی سے تخلیق کی گئی",
-    "exportJobCreateFail": "برآمدی جاب تخلیق کرنے میں ناکام",
-    "somethingWentWrong": "کچھ غلط ہو گیا۔",
-    "downloadNotAvailable": "ڈاؤن لوڈ دستیاب نہیں ہے",
-    "downloadStarted": "ڈاؤن لوڈ شروع ہو گیا ہے",
-    "downloadFail": "فائل ڈاؤن لوڈ کرنے میں ناکام"
+    "fetchSuccess": "فائلیں لوڈ ہو گئیں",
+    "fetchFail": "فائلیں لوڈ نہیں ہو سکیں",
+    "unauthorized": "آپ کا لاگ ان ختم ہو گیا ہے یا آپ کو اس کی اجازت نہیں۔ دوبارہ لاگ ان کریں۔",
+    "notFound": "فائل نہیں ملی",
+    "deleteSuccess": "فائل ڈیلیٹ ہو گئی",
+    "deleteNotFound": "فائل نہیں ملی",
+    "deleteFail": "فائل ڈیلیٹ نہیں ہو سکی",
+    "exportJobCreated": "ایکسل فائل بن رہی ہے",
+    "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
+    "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
+    "downloadNotAvailable": "ڈاؤن لوڈ ابھی دستیاب نہیں",
+    "downloadStarted": "ڈاؤن لوڈ شروع ہو گیا",
+    "downloadFail": "فائل ڈاؤن لوڈ نہیں ہو سکی"
   },
   "status": {
-    "PROCESSING": "جاری ہے",
-    "COMPLETED": "مکمل",
-    "FAILED": "ناکام"
+    "PROCESSING": "بن رہی ہے",
+    "COMPLETED": "تیار ہے",
+    "FAILED": "نہیں بن سکی"
   }
 }

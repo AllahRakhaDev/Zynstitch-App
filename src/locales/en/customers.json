@@ -34,7 +34,8 @@
       "name": "Name",
       "phone": "Phone",
       "email": "Email",
-      "address": "Address"
+      "address": "Address",
+      "emailOptional": "Email (optional)"
     },
     "actions": {
       "create": "Create",
@@ -42,7 +43,8 @@
       "creating": "Creating...",
       "updating": "Updating...",
       "cancel": "Cancel"
-    }
+    },
+    "phoneHint": "Example: 03001234567"
   },
   "confirmDeleteModal": {
     "title": "Delete Customer",
@@ -74,7 +76,9 @@
     "deleteFail": "Failed to delete customer",
     "exportJobCreated": "Export job created successfully",
     "exportJobCreateFail": "Failed to create export job",
-    "somethingWentWrong": "Something went wrong."
+    "somethingWentWrong": "Something went wrong.",
+    "invalidPhone": "Invalid phone number. Use 03XXXXXXXXX (11 digits) or 923XXXXXXXXX (12 digits).",
+    "hasLinkedRecords": "This customer has orders or measurements. Delete those first."
   },
   "singularTitle": "Customer"
 }

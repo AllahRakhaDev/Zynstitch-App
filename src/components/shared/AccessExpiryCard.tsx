@@ -1,0 +1,90 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from 'react-native-paper';
+
+import { SupportContact } from '@/components/shared/SupportContact';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import type { UserAccess } from '@/types/users.types';
+import { formatAccessDay } from '@/utils/account';
+
+type Props = {
+  access: UserAccess | null | undefined;
+  style?: StyleProp<ViewStyle>;
+};
+
+/**
+ * How long the owner's Zynstitch access lasts. Shows only what the backend
+ * computed in `user.access` (Pakistan days); never works anything out itself
+ * and never shows plan, price, billing cycle or grace days.
+ */
+export function AccessExpiryCard({ access, style }: Props) {
+  const { t } = useTranslation('users');
+  const colors = useTheme();
+  if (!access) return null;
+
+  const date = formatAccessDay(access.validUntilDay);
+  const { daysLeft } = access;
+  const overdue = access.overdue || daysLeft < 0;
+
+  let text: string;
+  if (overdue) {
+    text = t('profile.access.overdue', { date });
+  } else if (daysLeft === 0) {
+    text = t('profile.access.expiresToday', { date });
+  } else {
+    const until = t(access.isTrial ? 'profile.access.trialUntil' : 'profile.access.validUntil', { date });
+    const left = daysLeft === 1 ? t('profile.access.dayLeft') : t('profile.access.daysLeft', { count: daysLeft });
+    text = `${until} · ${left}`;
+  }
+
+  const urgent = overdue || daysLeft <= 5;
+  const tone = urgent
+    ? { color: colors.error, background: colors.errorContainer, icon: 'alert-circle-outline' as const }
+    : daysLeft <= 15
+      ? { color: colors.warning, background: colors.warningContainer, icon: 'clock-alert-outline' as const }
+      : { color: colors.success, background: colors.successContainer, icon: 'check-circle-outline' as const };
+
+  return (
+    <View style={[styles.card, { backgroundColor: tone.background, borderColor: tone.color }, style]}>
+      <View style={styles.header}>
+        <MaterialCommunityIcons name={tone.icon} size={20} color={tone.color} />
+        <Text variant="titleSmall" style={[styles.title, { color: tone.color }]}>
+          {t('profile.access.title')}
+        </Text>
+      </View>
+      <Text variant="bodyMedium" style={{ color: colors.text }}>
+        {text}
+      </Text>
+      {urgent ? (
+        <>
+          <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
+            {t('profile.access.renew')}
+          </Text>
+          <SupportContact compact style={styles.support} />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    padding: Spacing.three,
+    gap: Spacing.two,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  title: {
+    fontWeight: '700',
+  },
+  support: {
+    justifyContent: 'flex-start',
+  },
+});

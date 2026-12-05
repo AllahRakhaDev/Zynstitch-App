@@ -1,15 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
 
-import { ROLES, type UserRole } from '@/types/users.types';
-
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export type AppMenuItem = {
   label: string;
-  href: '/measurements' | '/jobs' | '/users' | '/profile';
+  href: '/measurements' | '/jobs' | '/profile';
   icon: IconName;
-  allowedRoles?: UserRole[];
 };
 
 export type AppMenuActionItem = {
@@ -48,17 +45,6 @@ export const MORE_MENU_SECTIONS: readonly {
     ],
   },
   {
-    title: 'Administration',
-    items: [
-      {
-        label: 'Users',
-        href: '/users',
-        icon: 'account-group',
-        allowedRoles: [ROLES.SUPER_ADMIN],
-      },
-    ],
-  },
-  {
     title: 'Account',
     items: [
       { label: 'Profile', href: '/profile', icon: 'account-circle-outline' },
@@ -68,20 +54,6 @@ export const MORE_MENU_SECTIONS: readonly {
   },
 ];
 
-export function getMoreMenuSections(role: UserRole = ROLES.ADMIN) {
-  return MORE_MENU_SECTIONS.map((section) => ({
-    ...section,
-    items: section.items.filter(
-      (item) =>
-        !('allowedRoles' in item) ||
-        !item.allowedRoles ||
-        item.allowedRoles.includes(role),
-    ),
-  })).filter((section) => section.items.length > 0);
+export function getMoreMenuSections() {
+  return MORE_MENU_SECTIONS.filter((section) => section.items.length > 0);
 }
-
-/** Use this shared role predicate for protected navigation destinations. */
-export function canAccessUsers(role: UserRole = ROLES.ADMIN) {
-  return role === ROLES.SUPER_ADMIN;
-}
-

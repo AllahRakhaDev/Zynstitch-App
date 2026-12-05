@@ -6,7 +6,9 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import { Snackbar } from 'react-native-paper';
+import { StyleSheet } from 'react-native';
+import { Portal, Snackbar } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n.config';
 
@@ -28,20 +30,29 @@ export function useSnackbar() {
   return context;
 }
 
-export default function SnackbarProvider({ children }: { children: ReactNode }) {
-  const [visible, setVisible] = useState(false);
-  const [message, setMessage] = useState('');
-  const [kind, setKind] = useState<SnackKind>('info');
+const DURATION = { success: 2500, info: 3500, error: 5000 } as const;
+const COLORS = { success: '#2e7d32', info: '#37474f', error: '#b3261e' } as const;
 
-  const show = useCallback((text: string, nextKind: SnackKind) => {
-    setMessage(
-      i18n.t(text, {
-        ns: ['users', 'common', 'customers', 'orders', 'measurements', 'jobs', 'adminUsers'],
-        defaultValue: text,
-      }),
-    );
-    setKind(nextKind);
-    setVisible(true);
+/**
+ * Toasts at the top of the screen, below the status bar: they never cover the
+ * tab bar or the Save/Download buttons at the bottom, and everything outside
+ * the toast stays tappable, so navigation is never blocked. Each toast mounts
+ * a fresh Portal, so it also shows above full-screen pages (forms, details, PDF).
+ */
+export default function SnackbarProvider({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const [toast, setToast] = useState<{ id: number; message: string; kind: SnackKind; visible: boolean } | null>(null);
+
+  const show = useCallback((text: string, kind: SnackKind) => {
+    const message = i18n.t(text, {
+      ns: ['users', 'common', 'customers', 'orders', 'measurements', 'jobs', 'adminUsers'],
+      defaultValue: text,
+    });
+    setToast((current) => ({ id: (current?.id ?? 0) + 1, message, kind, visible: true }));
+  }, []);
+
+  const hide = useCallback(() => {
+    setToast((current) => (current ? { ...current, visible: false } : current));
   }, []);
 
   const value = useMemo<SnackbarContextValue>(
@@ -56,14 +67,30 @@ export default function SnackbarProvider({ children }: { children: ReactNode }) 
   return (
     <SnackbarContext.Provider value={value}>
       {children}
-      <Snackbar
-        visible={visible}
-        onDismiss={() => setVisible(false)}
-        duration={3200}
-        style={{ backgroundColor: kind === 'error' ? '#b3261e' : kind === 'success' ? '#2e7d32' : undefined }}
-      >
-        {message}
-      </Snackbar>
+      {toast ? (
+        <Portal key={toast.id}>
+          <Snackbar
+            visible={toast.visible}
+            onDismiss={hide}
+            duration={DURATION[toast.kind]}
+            onIconPress={hide}
+            icon="close"
+            iconAccessibilityLabel={i18n.t('common:close', { defaultValue: 'Close' })}
+            wrapperStyle={[styles.wrapper, { top: insets.top + 8 }]}
+            style={[styles.toast, { backgroundColor: COLORS[toast.kind] }]}
+            theme={{ colors: { inverseOnSurface: '#ffffff', inverseSurface: COLORS[toast.kind] } }}
+          >
+            {toast.message}
+          </Snackbar>
+        </Portal>
+      ) : null}
     </SnackbarContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  // Paper anchors the snackbar to the bottom; move it to the top instead.
+  // `bottom: 'auto'` (not undefined) so Paper's default `bottom: 0` doesn't stretch the wrapper.
+  wrapper: { position: 'absolute', bottom: 'auto', left: 0, right: 0 },
+  toast: { borderRadius: 12 },
+});

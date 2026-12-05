@@ -4,112 +4,118 @@
     "home": "ہوم",
     "orders": "آرڈرز"
   },
-  "addOrder": "نیا آرڈر شامل کریں",
-  "exportOrders": " برآمد کریں",
+  "addOrder": "نیا آرڈر",
+  "exportOrders": "ایکسپورٹ",
   "filters": {
     "search": {
-      "label": "آرڈرز تلاش کریں",
-      "placeholder": "آرڈر نمبر، کسٹمر یا حیثیت سے تلاش کریں"
+      "label": "آرڈر تلاش کریں",
+      "placeholder": "آرڈر نمبر، گاہک کا نام یا فون سے تلاش کریں"
     },
     "status": {
-      "label": "آرڈر اسٹیٹس",
-      "placeholder": "اسٹیٹس منتخب کریں"
+      "label": "اسٹیٹس",
+      "placeholder": "اسٹیٹس چنیں"
     },
     "date": {
       "label": "تاریخ",
-      "placeholder": "تاریخ منتخب کریں"
-    }
+      "placeholder": "تاریخ چنیں"
+    },
+    "dueDate": "دینے کی تاریخ"
   },
   "table": {
     "orderNumber": "آرڈر نمبر",
-    "customerName": "کسٹمر نام",
-    "customerPhone": "کسٹمر فون نمبر",
+    "customerName": "گاہک کا نام",
+    "customerPhone": "گاہک کا فون",
     "price": "قیمت",
-    "advancePaid": "ایڈوانس ادائیگی",
-    "status": "حیثیت",
+    "advancePaid": "ایڈوانس",
+    "status": "اسٹیٹس",
     "orderDate": "آرڈر کی تاریخ",
-    "dueDate": "مقررہ تاریخ",
-    "notes": "نوٹس",
-    "actions": "عمل"
+    "dueDate": "دینے کی تاریخ",
+    "notes": "نوٹ",
+    "actions": "ایکشن",
+    "balance": "باقی رقم"
   },
   "status": {
-    "all": "تمام",
-    "pending": "زیر التوا",
-    "in_progress": "عمل میں",
-    "completed": "مکمل",
-    "delivered": "موصول شدہ"
+    "all": "سب",
+    "pending": "پینڈنگ",
+    "in_progress": "سلائی جاری",
+    "completed": "تیار ہے",
+    "delivered": "ڈیلیور ہو گیا"
   },
   "modal": {
-    "createTitle": "آرڈر شامل کریں",
-    "updateTitle": "آرڈر اپ ڈیٹ کریں",
+    "createTitle": "نیا آرڈر",
+    "updateTitle": "آرڈر ایڈٹ کریں",
     "viewTitle": "آرڈر دیکھیں",
     "fields": {
-      "customer": "کسٹمر",
+      "customer": "گاہک",
       "orderNumber": "آرڈر نمبر",
-      "status": "حیثیت",
+      "status": "اسٹیٹس",
       "price": "قیمت",
-      "advancePaid": "ایڈوانس ادائیگی",
+      "advancePaid": "ایڈوانس",
       "orderDate": "آرڈر کی تاریخ",
-      "dueDate": "مقررہ تاریخ",
-      "notes": "نوٹس",
-      "measurementOptional": "پیمائش (اختیاری)"
+      "dueDate": "دینے کی تاریخ",
+      "notes": "نوٹ",
+      "measurementOptional": "ناپ (اگر ہو)"
     },
     "actions": {
-      "create": "بنائیں",
-      "update": "اپ ڈیٹ کریں",
-      "creating": "بنایا جا رہا ہے...",
-      "updating": "اپ ڈیٹ کیا جا رہا ہے...",
-      "cancel": "منسوخ کریں"
-    }
+      "create": "سیو کریں",
+      "update": "اپڈیٹ کریں",
+      "creating": "سیو ہو رہا ہے...",
+      "updating": "اپڈیٹ ہو رہا ہے...",
+      "cancel": "کینسل"
+    },
+    "measurementHint": "پہلے گاہک چنیں، پھر اس کا ناپ",
+    "priceHint": "پوری سلائی کی رقم (روپے)"
   },
   "section": {
-    "orderInfo": "آرڈر کی معلومات",
-    "customerInfo": "کسٹمر کی معلومات",
-    "paymentInfo": "ادائیگی کی معلومات"
+    "orderInfo": "آرڈر کی تفصیل",
+    "customerInfo": "گاہک کی تفصیل",
+    "paymentInfo": "پیسوں کی تفصیل"
   },
   "form": {
     "validation": {
-      "customerRequired": "کسٹمر منتخب کرنا ضروری ہے",
+      "customerRequired": "گاہک چنیں",
       "orderNumberRequired": "آرڈر نمبر ضروری ہے",
-      "statusRequired": "حیثیت منتخب کرنا ضروری ہے",
-      "priceRequired": "قیمت ضروری ہے",
-      "advancePaidRequired": "ایڈوانس ادائیگی ضروری ہے",
-      "orderDateRequired": "آرڈر کی تاریخ ضروری ہے",
-      "dueDateRequired": "مقررہ تاریخ ضروری ہے",
-      "dueDateAfterOrderDate": "مقررہ تاریخ آرڈر کی تاریخ کے برابر یا اس کے بعد ہونی چاہیے"
+      "statusRequired": "اسٹیٹس چنیں",
+      "priceRequired": "قیمت صحیح لکھیں",
+      "advancePaidRequired": "ایڈوانس لکھیں",
+      "orderDateRequired": "آرڈر کی تاریخ لکھیں",
+      "dueDateRequired": "دینے کی تاریخ لکھیں",
+      "dueDateAfterOrderDate": "دینے کی تاریخ آرڈر کی تاریخ سے پہلے نہیں ہو سکتی",
+      "invalidDate": "تاریخ صحیح لکھیں، مثال: 2026-12-25"
     }
   },
   "confirmDeleteModal": {
-    "title": "آرڈر حذف کریں",
-    "message": "کیا آپ واقعی اس آرڈر کو حذف کرنا چاہتے ہیں؟",
+    "title": "آرڈر ڈیلیٹ کریں",
+    "message": "کیا آپ یہ آرڈر ڈیلیٹ کرنا چاہتے ہیں؟",
     "actions": {
-      "confirm": "حذف کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ڈیلیٹ",
+      "cancel": "کینسل"
     }
   },
   "confirmExportModal": {
-    "title": "آرڈرز برآمد کریں",
-    "message": "کیا آپ واقعی آرڈرز کا ڈیٹا برآمد کرنا چاہتے ہیں؟",
+    "title": "آرڈرز کی ایکسل فائل",
+    "message": "کیا آپ آرڈرز کی ایکسل فائل بنانا چاہتے ہیں؟",
     "actions": {
-      "confirm": "برآمد کریں",
-      "cancel": "منسوخ کریں"
+      "confirm": "ایکسپورٹ",
+      "cancel": "کینسل"
     }
   },
   "serviceMessages": {
-    "fetchSuccess": "آرڈرز کامیابی کے ساتھ حاصل ہوگئے",
-    "fetchFail": "آرڈرز حاصل کرنے میں ناکامی",
-    "unauthorized": "آپ اس کارروائی کی اجازت نہیں رکھتے۔ براہِ کرم دوبارہ سائن اِن کریں یا اپنے منتظم (ایڈمنسٹریٹر) سے رابطہ کریں۔",
+    "fetchSuccess": "آرڈرز لوڈ ہو گئے",
+    "fetchFail": "آرڈرز لوڈ نہیں ہو سکے",
+    "unauthorized": "آپ کا لاگ ان ختم ہو گیا ہے یا آپ کو اس کی اجازت نہیں۔ دوبارہ لاگ ان کریں۔",
     "notFound": "آرڈر نہیں ملا",
-    "duplicate": "ایسی ہی تفصیلات کے ساتھ آرڈر پہلے سے موجود ہے",
-    "createSuccess": "آرڈر کامیابی سے بنایا گیا",
-    "updateSuccess": "آرڈر کامیابی سے اپ ڈیٹ ہوا",
-    "saveFail": "آرڈر محفوظ کرنے میں ناکامی",
-    "deleteSuccess": "آرڈر کامیابی سے حذف ہوا",
+    "duplicate": "یہ آرڈر پہلے سے موجود ہے",
+    "createSuccess": "آرڈر شامل ہو گیا",
+    "updateSuccess": "آرڈر اپڈیٹ ہو گیا",
+    "saveFail": "آرڈر سیو نہیں ہو سکا",
+    "deleteSuccess": "آرڈر ڈیلیٹ ہو گیا",
     "deleteNotFound": "آرڈر نہیں ملا",
-    "deleteFail": "آرڈر حذف کرنے میں ناکامی",
-    "exportJobCreated": "برآمدی کام کامیابی سے بنایا گیا",
-    "exportJobCreateFail": "برآمدی کام بنانے میں ناکامی",
-    "somethingWentWrong": "کچھ غلط ہوگیا۔"
+    "deleteFail": "آرڈر ڈیلیٹ نہیں ہو سکا",
+    "exportJobCreated": "ایکسل فائل بن رہی ہے",
+    "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
+    "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
+    "advanceExceedsPrice": "ایڈوانس قیمت سے زیادہ نہیں ہو سکتا"
   },
   "singularTitle": "آرڈر"
 }

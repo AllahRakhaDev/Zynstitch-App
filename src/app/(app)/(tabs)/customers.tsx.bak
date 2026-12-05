@@ -34,7 +34,6 @@ export default function CustomersScreen() {
       title={t('title')}
       singularTitle={t('modal.createTitle')}
       entity="customers"
-      initialData={[]}
       loadRows={loadCustomers}
       renderExtraActions={(row) => {
         const phone = String(row.phone ?? '');

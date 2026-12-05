@@ -1,85 +1,50 @@
 {
   "login": {
-    "title": "لاگ ان کریں",
+    "title": "سائن اِن",
     "fields": {
-      "email": "ای میل",
-      "password": "پاس ورڈ"
+      "phone": "موبائل نمبر",
+      "pin": "پن"
+    },
+    "placeholders": {
+      "phone": "03001234567"
     },
     "actions": {
-      "submit": "لاگ ان",
-      "showPassword": "پاس ورڈ دکھائیں",
-      "hidePassword": "پاس ورڈ چھپائیں",
-      "forgotPassword": "پاس ورڈ بھول گئے"
+      "submit": "سائن اِن کریں",
+      "showPin": "پن دکھائیں",
+      "hidePin": "پن چھپائیں"
     },
     "messages": {
-      "loginSuccess": "کامیابی سے لاگ ان ہو گیا۔",
-      "invalidCredentials": "ای میل یا پاس ورڈ درست نہیں۔",
-      "accountBlocked": "آپ کا اکاؤنٹ مسدود ہے۔ براہ کرم سپورٹ سے رابطہ کریں۔",
+      "loginSuccess": "سائن اِن ہو گیا۔",
+      "invalidCredentials": "موبائل نمبر یا پن درست نہیں۔",
+      "tooManyAttempts": "بہت زیادہ غلط کوششیں۔ براہ کرم 15 منٹ بعد دوبارہ کوشش کریں۔",
+      "accountBlocked": "آپ کا اکاؤنٹ بلاک کر دیا گیا ہے۔ براہ کرم Zynstitch سپورٹ سے رابطہ کریں۔",
+      "accountSuspended": "آپ کا اکاؤنٹ معطل کر دیا گیا ہے۔ براہ کرم Zynstitch سپورٹ سے رابطہ کریں۔",
+      "accessExpired": "آپ کی Zynstitch رسائی ختم ہو گئی ہے۔ تجدید کے لیے براہ کرم Zynstitch سپورٹ سے رابطہ کریں۔",
+      "sessionEnded": "آپ کا سیشن ختم ہو گیا ہے۔ براہ کرم دوبارہ سائن اِن کریں۔",
+      "pinChangeRequired": "جاری رکھنے کے لیے براہ کرم نیا پن بنائیں۔",
+      "forgotPin": "پن بھول گئے؟ Zynstitch سپورٹ سے رابطہ کریں۔",
       "unexpectedError": "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔"
     },
     "errors": {
-      "invalidEmail": "درست ای میل درج کریں۔",
-      "emailRequired": "ای میل درج کرنا ضروری ہے۔",
-      "passwordMin": "پاس ورڈ کم از کم 6 حروف پر مشتمل ہونا چاہیے۔",
-      "passwordRequired": "پاس ورڈ درج کرنا ضروری ہے۔"
+      "phoneRequired": "موبائل نمبر لکھنا ضروری ہے۔",
+      "invalidPhone": "موبائل نمبر اس طرح لکھیں: 03001234567",
+      "pinRequired": "پن لکھنا ضروری ہے۔",
+      "invalidPin": "پن 6 سے 8 ہندسوں کا ہونا چاہیے۔",
+      "weakPin": "یہ پن آسانی سے اندازہ لگایا جا سکتا ہے۔"
     }
   },
-  "signup": {
-    "errors": {
-      "nameRequired": "نام درج کرنا ضروری ہے۔",
-      "invalidEmail": "درست ای میل درج کریں۔",
-      "emailRequired": "ای میل درج کرنا ضروری ہے۔",
-      "passwordMin": "پاس ورڈ کم از کم 6 حروف پر مشتمل ہونا چاہیے۔",
-      "passwordRequired": "پاس ورڈ درج کرنا ضروری ہے۔"
-    }
+  "support": {
+    "whatsapp": "واٹس ایپ",
+    "call": "کال کریں",
+    "contact": "Zynstitch سپورٹ سے رابطہ کریں"
   },
-  "forgotPassword": {
-    "title": "پاس ورڈ بھول گئے",
-    "description": "اپنا ای میل ایڈریس درج کریں، ہم آپ کو پاس ورڈ ری سیٹ کرنے کا لنک بھیجیں گے۔",
-    "fields": {
-      "email": "ای میل ایڈریس"
-    },
-    "actions": {
-      "submit": "ری سیٹ لنک بھیجیں",
-      "backToLogin": "سائن اِن پر واپس جائیں"
-    },
-    "messages": {
-      "emailSent": "اگر اس ای میل کے لیے اکاؤنٹ موجود ہے تو ری سیٹ لنک بھیج دیا گیا ہے۔",
-      "tooManyRequests": "ری سیٹ کی بہت زیادہ درخواستیں۔ براہ کرم کچھ دیر انتظار کر کے دوبارہ کوشش کریں۔",
-      "unexpectedError": "کچھ غلط ہو گیا ہے، دوبارہ کوشش کریں۔"
-    },
-    "errors": {
-      "invalidEmail": "غلط ای میل ایڈریس",
-      "emailRequired": "ای میل درکار ہے"
-    }
-  },
-  "resetPassword": {
-    "title": "پاس ورڈ ری سیٹ کریں",
-    "description": "نیچے اپنا نیا پاس ورڈ درج کریں۔",
-    "fields": {
-      "password": "نیا پاس ورڈ",
-      "confirmPassword": "پاس ورڈ کی تصدیق"
-    },
-    "actions": {
-      "submit": "پاس ورڈ ری سیٹ کریں",
-      "backToLogin": "سائن اِن پر واپس جائیں",
-      "requestNewLink": "نیا ری سیٹ لنک طلب کریں"
-    },
-    "messages": {
-      "success": "آپ کا پاس ورڈ ری سیٹ ہو گیا ہے۔ براہ کرم نئے پاس ورڈ سے سائن اِن کریں۔",
-      "invalidToken": "یہ ری سیٹ لنک غلط ہے یا پہلے ہی استعمال ہو چکا ہے۔",
-      "expiredToken": "یہ ری سیٹ لنک ختم ہو چکا ہے۔ براہ کرم نیا لنک طلب کریں۔",
-      "unexpectedError": "کچھ غلط ہو گیا ہے، دوبارہ کوشش کریں۔"
-    },
-    "errors": {
-      "passwordMin": "پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے",
-      "passwordRequired": "پاس ورڈ درکار ہے",
-      "confirmPasswordRequired": "براہ کرم پاس ورڈ کی تصدیق کریں",
-      "passwordMismatch": "پاس ورڈ ایک جیسے ہونے چاہئیں"
-    }
+  "setPin": {
+    "title": "نیا پن بنائیں",
+    "description": "Zynstitch سپورٹ نے آپ کا پن ری سیٹ کیا ہے۔ جاری رکھنے کے لیے نیا پن بنائیں۔",
+    "signOut": "سائن آؤٹ"
   },
   "profile": {
-    "editProfile": "پروفائل میں ترمیم کریں",
+    "editProfile": "پروفائل ایڈٹ کریں",
     "sections": {
       "personalInformation": "ذاتی معلومات",
       "security": "سیکیورٹی"
@@ -91,42 +56,66 @@
     "saveChanges": "تبدیلیاں محفوظ کریں",
     "saveProfile": "پروفائل محفوظ کریں",
     "profileDetails": "پروفائل تفصیلات",
-    "email": "ای میل",
+    "email": "ای میل (اختیاری)",
     "company": "کمپنی",
-    "cancel": "منسوخ کریں",
+    "cancel": "کینسل",
     "updateSuccess": "پروفائل کامیابی سے اپڈیٹ ہو گئی!",
     "updateError": "پروفائل اپڈیٹ کرنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔",
     "otherUpdateError": "پروفائل اپڈیٹ کرتے وقت کچھ غلط ہو گیا",
     "uploadFailed": "پروفائل تصویر اپلوڈ نہیں ہو سکی۔",
-    "imageUploadFailed": "پروفائل تصویر اپلوڈ کرنے میں ناکامی۔ دوبارہ کوشش کریں۔",
+    "imageUploadFailed": "پروفائل تصویر اپلوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
     "uploadTimeout": "اپلوڈ میں زیادہ وقت لگ رہا ہے۔ انٹرنیٹ کنکشن چیک کریں۔",
     "invalidImageType": "صرف JPG، PNG یا WebP تصاویر کی اجازت ہے۔",
     "imageTooLarge": "تصویر کا سائز 5 ایم بی سے کم ہونا چاہیے۔",
-    "changePassword": {
-      "currentPassword": "موجودہ پاس ورڈ",
-      "newPassword": "نیا پاس ورڈ",
-      "confirmPassword": "نئے پاس ورڈ کی تصدیق",
-      "submit": "پاس ورڈ اپڈیٹ کریں",
-      "updating": "اپڈیٹ ہو رہا ہے...",
-      "messages": {
-        "success": "آپ کا پاس ورڈ اپڈیٹ ہو گیا ہے۔ براہ کرم نئے پاس ورڈ سے سائن اِن کریں۔",
-        "incorrectCurrentPassword": "موجودہ پاس ورڈ غلط ہے۔",
-        "unauthorized": "پاس ورڈ تبدیل کرنے کے لیے سائن اِن ہونا ضروری ہے۔",
-        "unexpectedError": "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔"
-      },
-      "errors": {
-        "currentPasswordRequired": "موجودہ پاس ورڈ درج کرنا ضروری ہے",
-        "newPasswordRequired": "نیا پاس ورڈ درج کرنا ضروری ہے",
-        "confirmPasswordRequired": "براہ کرم نئے پاس ورڈ کی تصدیق کریں",
-        "passwordMin": "پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے",
-        "passwordMismatch": "پاس ورڈ ایک جیسے ہونے چاہئیں",
-        "sameAsCurrent": "نیا پاس ورڈ موجودہ پاس ورڈ سے مختلف ہونا چاہیے"
-      }
-    },
     "changePhoto": "تصویر تبدیل کریں",
     "removePhoto": "تصویر ہٹائیں",
     "photoUploaded": "پروفائل تصویر اپ ڈیٹ ہو گئی",
     "photoRemoved": "پروفائل تصویر ہٹا دی گئی",
-    "uploadNotConfigured": "سرور پر تصویر اپ لوڈ کی سہولت ترتیب نہیں دی گئی۔"
+    "uploadNotConfigured": "سرور پر تصویر اپلوڈ ابھی سیٹ نہیں ہے۔",
+    "shopLogo": "دکان کا لوگو",
+    "shopLogoHint": "یہ ایپ اور ویب سائٹ کے اوپر اور ناپ کی پی ڈی ایف پر نظر آئے گا۔",
+    "uploadLogo": "لوگو لگائیں",
+    "changeLogo": "لوگو بدلیں",
+    "removeLogo": "لوگو ہٹائیں",
+    "logoRules": "JPG، PNG یا WebP تصویر، 2 ایم بی تک۔ سفید یا خالی بیک گراؤنڈ والا لوگو اچھا لگتا ہے۔",
+    "logoUploaded": "دکان کا لوگو لگ گیا",
+    "logoRemoved": "دکان کا لوگو ہٹا دیا گیا",
+    "logoNotSaved": "لوگو سرور پر سیو نہیں ہوا۔ بیک اینڈ دوبارہ چلائیں یا اپڈیٹ کریں، پھر کوشش کریں۔",
+    "mobileNumber": "موبائل نمبر",
+    "mobileReadOnly": "موبائل نمبر تبدیل کرنے کے لیے Zynstitch سپورٹ سے رابطہ کریں۔",
+    "errors": {
+      "invalidEmail": "درست ای میل ایڈریس لکھیں۔",
+      "emailTaken": "یہ ای میل کسی اور اکاؤنٹ میں استعمال ہو رہی ہے۔"
+    },
+    "changePin": {
+      "title": "پن تبدیل کریں",
+      "currentPin": "موجودہ پن",
+      "newPin": "نیا پن",
+      "confirmPin": "نیا پن دوبارہ لکھیں",
+      "hint": "6 سے 8 ہندسے۔ ایک جیسے یا ترتیب وار ہندسے اور اپنے موبائل نمبر کے آخری ہندسے استعمال نہ کریں۔",
+      "submit": "پن اپڈیٹ کریں",
+      "updating": "اپڈیٹ ہو رہا ہے...",
+      "messages": {
+        "success": "آپ کا پن تبدیل ہو گیا ہے۔ دوسرے آلات سے سائن آؤٹ کر دیا گیا ہے۔",
+        "incorrectCurrentPin": "موجودہ پن غلط ہے۔",
+        "unexpectedError": "کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔"
+      },
+      "errors": {
+        "currentPinRequired": "موجودہ پن لکھنا ضروری ہے۔",
+        "confirmPinRequired": "براہ کرم نیا پن دوبارہ لکھیں۔",
+        "pinMismatch": "دونوں پن ایک جیسے نہیں ہیں۔",
+        "sameAsCurrent": "نیا پن موجودہ پن سے مختلف ہونا چاہیے۔"
+      }
+    },
+    "access": {
+      "title": "Zynstitch رسائی",
+      "validUntil": "{{date}} تک فعال",
+      "trialUntil": "{{date}} تک مفت ٹرائل",
+      "daysLeft": "{{count}} دن باقی",
+      "dayLeft": "1 دن باقی",
+      "expiresToday": "آج ختم ہو رہی ہے ({{date}})",
+      "overdue": "ادائیگی {{date}} سے واجب الادا ہے۔ رکاوٹ سے بچنے کے لیے براہ کرم ابھی تجدید کریں۔",
+      "renew": "تجدید / Zynstitch سپورٹ سے رابطہ"
+    }
   }
 }

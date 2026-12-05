@@ -21,6 +21,12 @@ export const Colors = {
     secondary: brandColors.light.secondary,
     surface: brandColors.light.surface,
     outline: brandColors.light.outline,
+    error: brandColors.light.error,
+    errorContainer: brandColors.light.errorContainer,
+    success: brandColors.light.success,
+    successContainer: brandColors.light.successContainer,
+    warning: brandColors.light.warning,
+    warningContainer: brandColors.light.warningContainer,
   },
   dark: {
     text: brandColors.dark.text,
@@ -32,6 +38,12 @@ export const Colors = {
     secondary: brandColors.dark.secondary,
     surface: brandColors.dark.surface,
     outline: brandColors.dark.outline,
+    error: brandColors.dark.error,
+    errorContainer: brandColors.dark.errorContainer,
+    success: brandColors.dark.success,
+    successContainer: brandColors.dark.successContainer,
+    warning: brandColors.dark.warning,
+    warningContainer: brandColors.dark.warningContainer,
   },
 } as const;
 

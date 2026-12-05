@@ -74,11 +74,13 @@
       "update": "Update",
       "saving": "Saving...",
       "cancel": "Cancel"
-    }
+    },
+    "measurementNameHint": "e.g. Shalwar Kameez, Waistcoat"
   },
   "validation": {
     "required": "This field is required",
-    "dateFutureOnly": "Date must be today or in the future"
+    "dateFutureOnly": "Date must be today or in the future",
+    "invalidDate": "Enter a valid date, e.g. 2026-12-25"
   },
   "confirmDeleteModal": {
     "title": "Delete Measurement",
@@ -109,11 +111,25 @@
     "deleteFail": "Failed to delete measurement",
     "exportJobCreated": "Export job created successfully",
     "exportJobCreateFail": "Failed to create export job",
-    "somethingWentWrong": "Something went wrong."
+    "somethingWentWrong": "Something went wrong.",
+    "hasLinkedRecords": "This measurement is used in an order. Remove it from the order first."
   },
   "downloadPdf": {
     "generatedOn": "Generated On",
     "action": "Download PDF",
-    "failed": "Could not create the PDF."
+    "failed": "Could not create the PDF.",
+    "shareFailed": "Could not open sharing on this phone."
+  },
+  "pdf": {
+    "title": "Measurement PDF",
+    "preparing": "Creating PDF…",
+    "sendWhatsApp": "WhatsApp",
+    "whatsAppHint": "WhatsApp: choose WhatsApp in the list, then the customer. Free, no paid service needed.",
+    "print": "Print",
+    "shareSheetHint": "Choose WhatsApp, then the customer.",
+    "language": "PDF language",
+    "download": "Download PDF",
+    "downloaded": "Downloaded to {{folder}}: {{file}}",
+    "downloadFailed": "Could not download the PDF."
   }
 }
