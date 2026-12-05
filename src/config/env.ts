@@ -73,7 +73,12 @@ if (__DEV__ && process.env.EXPO_PUBLIC_SUPPORT_PHONE && !supportPhone) {
   console.warn('EXPO_PUBLIC_SUPPORT_PHONE is not a valid mobile number (use 03001234567); support buttons are hidden.');
 }
 
+/** Zynstitch support email shown in the welcome screen footer (same as the website's SUPPORT_EMAIL), or null. */
+const rawSupportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
+const supportEmail = rawSupportEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawSupportEmail) ? rawSupportEmail : null;
+
 export const env = {
   apiUrl: resolveApiUrl(configuredApiUrl),
   supportPhone,
+  supportEmail,
 } as const;

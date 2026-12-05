@@ -1,59 +1,38 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+/** Same six features, in the same order, as the website homepage (`home` namespace). */
 const features = [
-  {
-    title: 'Centralized Customer Profiles',
-    description:
-      "Keep every client's contact details, notes, and tailoring preferences organized in one place.",
-    icon: 'account-group-outline' as const,
-  },
-  {
-    title: 'Tailoring Workflow in One Dashboard',
-    description:
-      'Manage customer intake, order stages, stitching, and delivery from a single control center.',
-    icon: 'view-dashboard-outline' as const,
-  },
-  {
-    title: 'Reusable Measurement Records',
-    description:
-      'Store and update body profiles so repeat customers get fast, accurate fittings every time.',
-    icon: 'clipboard-check-outline' as const,
-  },
-  {
-    title: 'Clear Order Progress Tracking',
-    description: 'See order status from intake to handover, with each stage visible and easy to follow.',
-    icon: 'clock-outline' as const,
-  },
-  {
-    title: 'Seamless Data Export',
-    description:
-      'Export customer data, orders, and measurements for backup, analysis, or integration with other tools.',
-    icon: 'file-download-outline' as const,
-  },
-];
+  { key: 'customers', icon: 'account-group-outline' },
+  { key: 'measurements', icon: 'clipboard-check-outline' },
+  { key: 'orders', icon: 'clock-outline' },
+  { key: 'payments', icon: 'cash-multiple' },
+  { key: 'exports', icon: 'file-download-outline' },
+  { key: 'anywhere', icon: 'cellphone-link' },
+] as const;
 
 export function HomeFeatures() {
   const colors = useTheme();
+  const { t } = useTranslation('home');
 
   return (
     <View style={styles.section}>
       <Text variant="headlineSmall" style={styles.title}>
-        Features Built for Modern Tailors
+        {t('features.title')}
       </Text>
       <Text variant="bodyMedium" style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Streamline your tailoring business with powerful tools designed for efficiency and customer
-        satisfaction.
+        {t('features.subtitle')}
       </Text>
 
       <View style={styles.grid}>
         {features.map((feature) => (
           <View
-            key={feature.title}
+            key={feature.key}
             style={[
               styles.card,
               { backgroundColor: colors.surface, borderColor: colors.outline },
@@ -61,10 +40,10 @@ export function HomeFeatures() {
           >
             <MaterialCommunityIcons name={feature.icon} size={28} color={colors.primary} />
             <Text variant="titleMedium" style={styles.cardTitle}>
-              {feature.title}
+              {t(`features.items.${feature.key}.title`)}
             </Text>
             <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-              {feature.description}
+              {t(`features.items.${feature.key}.description`)}
             </Text>
           </View>
         ))}

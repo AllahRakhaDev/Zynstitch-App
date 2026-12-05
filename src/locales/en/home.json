@@ -1,0 +1,89 @@
+{
+  "nav": {
+    "home": "Zynstitch home",
+    "features": "Features",
+    "contact": "Contact",
+    "signIn": "Sign in",
+    "openDashboard": "Open dashboard",
+    "switchLanguage": "اردو",
+    "switchLanguageLabel": "Switch to Urdu"
+  },
+  "hero": {
+    "badge": "For tailoring shops",
+    "title": "Run your tailoring shop from one place",
+    "description": "Keep customers, measurements, orders and payments organised on the website and the mobile app, in English or Urdu.",
+    "contact": "Contact us",
+    "slideLabel": "Slide {{index}} of {{total}}"
+  },
+  "features": {
+    "title": "Everything your shop needs",
+    "subtitle": "From taking measurements at the counter to handing over the finished suit.",
+    "items": {
+      "customers": {
+        "title": "Customer records",
+        "description": "Names, phone numbers and details for every customer, quick to search when they come back."
+      },
+      "measurements": {
+        "title": "Measurements on file",
+        "description": "Save each customer's measurements once, update them any time, and share them as a PDF."
+      },
+      "orders": {
+        "title": "Orders and due dates",
+        "description": "Follow every order from pending to delivered, with its price, advance and due date."
+      },
+      "payments": {
+        "title": "Payments at a glance",
+        "description": "Your dashboard shows what you have collected, what is still to collect, and what is due soon or overdue."
+      },
+      "exports": {
+        "title": "Export your records",
+        "description": "Download your customers, orders and measurements as files whenever you need a copy."
+      },
+      "anywhere": {
+        "title": "Website and mobile app",
+        "description": "Use the same account on your phone or computer, in English or Urdu, secured with your PIN."
+      }
+    }
+  },
+  "contact": {
+    "title": "Contact support",
+    "subtitle": "Want to start using Zynstitch, or need help with your account? Send us a message, or reach us on WhatsApp.",
+    "orWhatsApp": "Prefer WhatsApp or a call?",
+    "fields": {
+      "name": "Your name",
+      "namePlaceholder": "e.g. Ali Raza",
+      "email": "Email address",
+      "emailPlaceholder": "e.g. ali@example.com",
+      "phone": "Mobile number (optional)",
+      "phonePlaceholder": "e.g. 0300 1234567",
+      "message": "Message",
+      "messagePlaceholder": "How can we help?"
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "nameMin": "Name must be at least 3 characters",
+      "nameMax": "Name is too long",
+      "emailRequired": "Email is required",
+      "emailInvalid": "Enter a valid email address",
+      "phoneInvalid": "Enter a valid mobile number",
+      "messageRequired": "Message is required",
+      "messageMin": "Message must be at least 10 characters",
+      "messageMax": "Message is too long"
+    },
+    "submit": "Send message",
+    "success": "Thanks! Your message has been sent. We'll get back to you soon.",
+    "errors": {
+      "invalid": "Please check the form and try again.",
+      "rateLimited": "Too many messages. Please try again in a few minutes.",
+      "notConfigured": "Messages can't be sent right now. Please contact us on WhatsApp.",
+      "failed": "Something went wrong. Please try again."
+    }
+  },
+  "footer": {
+    "tagline": "Tailoring shop management for customers, measurements, orders and payments.",
+    "contact": "Contact",
+    "email": "Email",
+    "phone": "Phone / WhatsApp",
+    "rights": "© {{year}} Zynstitch. All rights reserved."
+  }
+}
