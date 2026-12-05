@@ -1,8 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
+import { SupportContact } from '@/components/shared/SupportContact';
+import { env } from '@/config/env';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatPhone } from '@/utils/account';
 
 export function HomeFooter() {
   const colors = useTheme();
@@ -13,21 +16,23 @@ export function HomeFooter() {
         Zynstitch
       </Text>
       <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-        The tailoring operations platform for customer records, measurements, and delivery
-        management.
+        Tailoring shop management for customers, measurements, orders and payments.
       </Text>
-      <Text variant="titleSmall" style={styles.contactTitle}>
-        Contact
-      </Text>
-      <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-        Email: arzhsp1234@gmail.com
-      </Text>
-      <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-        Phone: +92 326 5169107
-      </Text>
+      {/* Support number from EXPO_PUBLIC_SUPPORT_PHONE (same number as the website's footer). */}
+      {env.supportPhone ? (
+        <>
+          <Text variant="titleSmall" style={styles.contactTitle}>
+            Contact
+          </Text>
+          <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
+            Phone / WhatsApp: {formatPhone(env.supportPhone)}
+          </Text>
+          <SupportContact compact style={styles.support} />
+        </>
+      ) : null}
       <View style={[styles.bottom, { borderTopColor: colors.outline }]}>
         <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
-          © 2026 Zynstitch. Tailoring operations platform for modern businesses.
+          © {new Date().getFullYear()} Zynstitch. All rights reserved.
         </Text>
       </View>
     </View>
@@ -48,6 +53,9 @@ const styles = StyleSheet.create({
   contactTitle: {
     marginTop: Spacing.three,
     fontWeight: '600',
+  },
+  support: {
+    marginTop: Spacing.two,
   },
   bottom: {
     marginTop: Spacing.three,
