@@ -58,7 +58,7 @@ export default function LoginScreen() {
           accessibilityRole="alert"
         >
           <Text variant="bodyMedium" style={{ color: colors.error }}>
-            {t(banner.message, { defaultValue: banner.message })}
+            {t(banner.message, { defaultValue: t('login.messages.unexpectedError') })}
           </Text>
           {banner.denied ? <SupportContact compact /> : null}
         </View>

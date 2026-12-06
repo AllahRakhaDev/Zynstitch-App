@@ -74,7 +74,7 @@ export default function SetPinScreen() {
           style={[styles.banner, { color: colors.error, backgroundColor: colors.errorContainer }]}
           accessibilityRole="alert"
         >
-          {t(serverError, { defaultValue: serverError })}
+          {t(serverError, { defaultValue: t('login.messages.unexpectedError') })}
         </Text>
       ) : null}
 

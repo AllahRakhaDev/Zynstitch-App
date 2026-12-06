@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios';
+
 import { apiClient, getErrorCode, getErrorMessage } from '@/api/client';
 import { endpoints } from '@/api/endpoints';
 import type { ServiceResponse } from '@/types/serviceResponse.types';
@@ -17,15 +19,29 @@ function failure<T>(error: unknown, fallback: string): ServiceResponse<T> {
 export async function login(
   payload: LoginFormValues,
 ): Promise<ServiceResponse<LoginResponseData>> {
+  const body = { phone: payload.phone.trim(), pin: payload.pin };
   try {
-    const { data } = await apiClient.post<ServiceResponse<LoginResponseData>>(
-      endpoints.auth.login,
-      { phone: payload.phone.trim(), pin: payload.pin },
-    );
-    return data;
+    try {
+      const { data } = await apiClient.post<ServiceResponse<LoginResponseData>>(endpoints.auth.login, body);
+      return data;
+    } catch (error) {
+      if (!isRetryable(error)) throw error;
+      // The hosted backend can fail the first request after sitting idle; one quiet
+      // retry hides that from the user. Wrong PINs, locks and denials are not retried.
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      const { data } = await apiClient.post<ServiceResponse<LoginResponseData>>(endpoints.auth.login, body);
+      return data;
+    }
   } catch (error) {
     return failure(error, 'login.messages.unexpectedError');
   }
+}
+
+/** Server error (5xx) or a dropped connection; not a timeout, which already waited 20 s. */
+function isRetryable(error: unknown): boolean {
+  if (!isAxiosError(error) || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') return false;
+  const status = error.response?.status;
+  return status === undefined || status >= 500;
 }
 
 export async function logout(): Promise<ServiceResponse<null>> {

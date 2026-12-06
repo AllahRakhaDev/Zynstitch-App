@@ -117,5 +117,9 @@
       "overdue": "Payment overdue since {{date}}. Please renew now to avoid interruption.",
       "renew": "Renew / contact Zynstitch support"
     }
+  },
+  "serviceMessages": {
+    "tooManyRequests": "Too many requests. Please wait a minute and try again.",
+    "fetchFail": "Something went wrong. Please try again."
   }
 }

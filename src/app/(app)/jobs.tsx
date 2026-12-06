@@ -11,10 +11,11 @@ export default function JobsScreen() {
   const { showSuccess, showError } = useSnackbar();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const loadJobs = async (search: string, status: string, page: number, pageSize: number) => {
+  const loadJobs = async (search: string, status: string, page: number, pageSize: number, _dateRange: unknown, entity: string) => {
     const filters: Record<string, string> = {};
     if (search) filters.search = search;
     if (status) filters.status = status;
+    if (entity) filters.entity = entity;
     const response = await fetchJobs(page, pageSize, filters);
     return {
       success: response.success,
@@ -81,6 +82,7 @@ export default function JobsScreen() {
         { key: 'error', label: t('table.error'), width: 200 },
       ]}
       filters={(['PROCESSING', 'COMPLETED', 'FAILED'] as const).map((status) => ({ label: t(`status.${status}`), value: status }))}
+      secondaryFilters={(['customers', 'orders', 'measurements'] as const).map((entity) => ({ label: t(`common:jobEntity.${entity}`), value: entity }))}
       titleKey="fileName"
       subtitleKey="entityLabel"
       canAdd={false}

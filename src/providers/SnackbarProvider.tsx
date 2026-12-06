@@ -45,7 +45,7 @@ export default function SnackbarProvider({ children }: { children: ReactNode }) 
 
   const show = useCallback((text: string, kind: SnackKind) => {
     const message = i18n.t(text, {
-      ns: ['users', 'common', 'customers', 'orders', 'measurements', 'jobs', 'adminUsers'],
+      ns: ['users', 'common', 'customers', 'orders', 'measurements', 'jobs'],
       defaultValue: text,
     });
     setToast((current) => ({ id: (current?.id ?? 0) + 1, message, kind, visible: true }));
