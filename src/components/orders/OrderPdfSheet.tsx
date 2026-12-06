@@ -1,4 +1,4 @@
-import { PdfPreviewSheet, PreviewGrid, PreviewSection, PreviewText } from '@/components/shared/PdfPreviewSheet';
+import { PdfPreviewSheet, PreviewGrid, PreviewSection } from '@/components/shared/PdfPreviewSheet';
 import type { IOrder } from '@/types/orders.types';
 import { createOrderPdf, ORDER_PDF_TEXT, orderPdfValues } from '@/utils/orderPdf';
 
@@ -10,8 +10,8 @@ type Props = {
 
 /**
  * Order PDF page (English or Urdu): order number, status, dates, suits, total,
- * advance and remaining, with Download, WhatsApp and Print, like the
- * measurement PDF. The screen mounts it with `key={order id}`.
+ * advance and remaining (no notes: those are the tailor's own), with
+ * Download, WhatsApp and Print, like the measurement PDF. The screen mounts it with `key={order id}`.
  */
 export function OrderPdfSheet({ order, shopName, onClose }: Props) {
   if (!order) return null;
@@ -58,12 +58,6 @@ export function OrderPdfSheet({ order, shopName, onClose }: Props) {
                 [L.remaining, v.remaining],
               ]}
             />
-            {order.notes ? (
-              <>
-                <PreviewSection title={L.notes} rtl={rtl} textStyle={textStyle} />
-                <PreviewText textStyle={textStyle}>{order.notes}</PreviewText>
-              </>
-            ) : null}
           </>
         );
       }}

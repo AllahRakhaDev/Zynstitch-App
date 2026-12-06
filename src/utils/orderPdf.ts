@@ -30,12 +30,12 @@ type OrderPdfText = {
   total: string;
   advancePaid: string;
   remaining: string;
-  notes: string;
   statuses: Record<OrderStatus, string>;
 };
 
 /**
- * Order PDF wording, the same words as the order screens. Kept identical to
+ * Order PDF wording, the same words as the order screens. The PDF is for the
+ * customer, so the order notes (the tailor's own) are never printed. Kept identical to
  * Tailor-Track's `ORDER_PDF_TEXT` so both PDFs read the same.
  */
 export const ORDER_PDF_TEXT: Record<PdfLanguage, OrderPdfText> = {
@@ -54,7 +54,6 @@ export const ORDER_PDF_TEXT: Record<PdfLanguage, OrderPdfText> = {
     total: 'Total Amount',
     advancePaid: 'Advance Paid',
     remaining: 'Remaining',
-    notes: 'Notes',
     statuses: { pending: 'Pending', in_progress: 'In Progress', completed: 'Completed', delivered: 'Delivered' },
   },
   ur: {
@@ -72,7 +71,6 @@ export const ORDER_PDF_TEXT: Record<PdfLanguage, OrderPdfText> = {
     total: 'کل رقم',
     advancePaid: 'ایڈوانس',
     remaining: 'باقی رقم',
-    notes: 'نوٹ',
     statuses: { pending: 'پینڈنگ', in_progress: 'سلائی جاری', completed: 'تیار ہے', delivered: 'ڈیلیور ہو گیا' },
   },
 };
@@ -118,8 +116,7 @@ export function buildOrderHtml(order: IOrder, companyName: string, language: Pdf
   <table class="grid">
     ${row(L.total, n(v.total), L.advancePaid, n(v.advance))}
     ${row(L.remaining, n(v.remaining))}
-  </table>
-  ${order.notes ? `<h2>${L.notes}</h2><div class="notes">${text(order.notes)}</div>` : ''}`;
+  </table>`;
   return pdfPageHtml({ language, fontCss, logoDataUrl, shopName: companyName, title: L.title, generatedOnLabel: L.generatedOn, body });
 }
 
