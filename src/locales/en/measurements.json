@@ -130,6 +130,7 @@
     "language": "PDF language",
     "download": "Download PDF",
     "downloaded": "Downloaded to {{folder}}: {{file}}",
-    "downloadFailed": "Could not download the PDF."
+    "downloadFailed": "Could not download the PDF.",
+    "cancel": "Cancel"
   }
 }

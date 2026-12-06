@@ -32,7 +32,8 @@
     "dueDate": "Due Date",
     "notes": "Notes",
     "actions": "Actions",
-    "balance": "Balance"
+    "balance": "Balance",
+    "suitCount": "Suits"
   },
   "status": {
     "all": "All",
@@ -54,7 +55,8 @@
       "orderDate": "Order Date",
       "dueDate": "Due Date",
       "notes": "Notes",
-      "measurementOptional": "Measurement (optional)"
+      "measurementOptional": "Measurement (optional)",
+      "suitCount": "Number of Suits"
     },
     "actions": {
       "create": "Create",
@@ -64,7 +66,8 @@
       "cancel": "Cancel"
     },
     "measurementHint": "Choose the customer first to see their measurements",
-    "priceHint": "Total stitching charge (Rs)"
+    "priceHint": "Total stitching charge (Rs)",
+    "suitCountHint": "Optional. 1 if left empty."
   },
   "section": {
     "orderInfo": "Order Information",
@@ -81,7 +84,8 @@
       "orderDateRequired": "Order date is required",
       "dueDateRequired": "Due date is required",
       "dueDateAfterOrderDate": "Due date should be equal to or after order date",
-      "invalidDate": "Enter a valid date, e.g. 2026-12-25"
+      "invalidDate": "Enter a valid date, e.g. 2026-12-25",
+      "suitCountInvalid": "Number of suits must be a whole number from 1 to 100."
     }
   },
   "confirmDeleteModal": {
@@ -117,5 +121,23 @@
     "somethingWentWrong": "Something went wrong.",
     "advanceExceedsPrice": "Advance paid cannot be more than the price"
   },
-  "singularTitle": "Order"
+  "singularTitle": "Order",
+  "pdf": {
+    "title": "Order PDF",
+    "preparing": "Creating PDF…",
+    "sendWhatsApp": "WhatsApp",
+    "whatsAppHint": "WhatsApp: choose WhatsApp in the list, then the customer. Free, no paid service needed.",
+    "print": "Print",
+    "shareSheetHint": "Choose WhatsApp, then the customer.",
+    "language": "PDF language",
+    "download": "Download PDF",
+    "downloaded": "Downloaded to {{folder}}: {{file}}",
+    "downloadFailed": "Could not download the PDF.",
+    "cancel": "Cancel"
+  },
+  "downloadPdf": {
+    "action": "Order PDF",
+    "failed": "Could not create the PDF.",
+    "shareFailed": "Could not open sharing on this phone."
+  }
 }

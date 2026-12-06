@@ -8,6 +8,8 @@ export interface IOrder {
   customerPhone?: string;
   measurementId?: string | null;
   orderNumber?: string;
+  /** Number of suits, 1 to 100 (missing on older orders = 1). */
+  suitCount?: number;
   price: number;
   advancePaid: number;
   status: OrderStatus;

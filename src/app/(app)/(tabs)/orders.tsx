@@ -1,19 +1,24 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
 import { deleteOrder, fetchAllOrders, saveOrder } from '@/api';
+import { OrderPdfSheet } from '@/components/orders/OrderPdfSheet';
 import { CollectionTableScreen, TableActionButton, type DateRange } from '@/components/shared/CollectionTableScreen';
 import { useExportJob } from '@/hooks/use-export-job';
 import { useLookupData } from '@/hooks/use-lookup-data';
+import { useSession } from '@/providers/AuthProvider';
 import type { IOrder, OrderStatus } from '@/types/orders.types';
 import { addDaysToInput, todayInput } from '@/utils/format';
+import { parseSuitCount, suitCountOf, SUIT_COUNT_DEFAULT } from '@/utils/suitCount';
 import { getWhatsAppUrl } from '@/utils/whatsapp';
 
 const ORDER_STATUSES: OrderStatus[] = ['pending', 'in_progress', 'completed', 'delivered'];
 
-/** Remaining amount the customer still has to pay. */
+/** Remaining amount the customer still has to pay; older orders without a suit count show 1. */
 const withBalance = <T extends Record<string, unknown>>(order: T) => ({
   ...order,
+  suitCount: suitCountOf(order),
   balance: Math.max(0, Number(order.price ?? 0) - Number(order.advancePaid ?? 0)),
 });
 
@@ -21,6 +26,8 @@ export default function OrdersScreen() {
   const { t } = useTranslation('orders');
   const exportJob = useExportJob('orders');
   const { customers, measurements } = useLookupData({ measurements: true });
+  const { user } = useSession();
+  const [pdfOrder, setPdfOrder] = useState<IOrder | null>(null);
 
   const loadOrders = async (search: string, status: string, page: number, pageSize: number, due: DateRange | null) => {
     const filters: Record<string, string> = {};
@@ -40,6 +47,7 @@ export default function OrdersScreen() {
   };
 
   return (
+    <>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
@@ -55,15 +63,25 @@ export default function OrdersScreen() {
       dateFilter={{ label: t('filters.dueDate') }}
       renderExtraActions={(row) => {
         const url = getWhatsAppUrl(String(row.customerPhone ?? ''), String(row.customerName ?? ''));
-        if (!url) return null;
         return (
-          <TableActionButton
-            icon="whatsapp"
-            iconColor="#1da851"
-            containerColor="#e6f7ec"
-            accessibilityLabel="WhatsApp"
-            onPress={() => void Linking.openURL(url)}
-          />
+          <>
+            <TableActionButton
+              icon="file-pdf-box"
+              iconColor="#c62828"
+              containerColor="#fdecea"
+              accessibilityLabel={t('downloadPdf.action')}
+              onPress={() => setPdfOrder(row as unknown as IOrder)}
+            />
+            {url ? (
+              <TableActionButton
+                icon="whatsapp"
+                iconColor="#1da851"
+                containerColor="#e6f7ec"
+                accessibilityLabel="WhatsApp"
+                onPress={() => void Linking.openURL(url)}
+              />
+            ) : null}
+          </>
         );
       }}
       saveRowRemote={async (values, existing) => {
@@ -74,6 +92,11 @@ export default function OrdersScreen() {
         }
         if (advancePaid > price) {
           return { success: false, message: t('serviceMessages.advanceExceedsPrice'), data: null };
+        }
+        // Optional: empty means 1; otherwise a whole number from 1 to 100 (the backend checks it too).
+        const suitCount = parseSuitCount(values.suitCount);
+        if (suitCount === null) {
+          return { success: false, message: t('form.validation.suitCountInvalid'), data: null };
         }
         const orderDate = String(values.orderDate || todayInput());
         const dueDate = String(values.dueDate || addDaysToInput(7));
@@ -89,6 +112,7 @@ export default function OrdersScreen() {
           customerId: String(values.customerId ?? ''),
           measurementId: values.measurementId ? String(values.measurementId) : null,
           // The order number is assigned by the server on create (ORD-YYYY-NNNN) and never changes.
+          suitCount,
           price,
           advancePaid,
           status: (String(values.status || 'pending') as OrderStatus),
@@ -125,6 +149,13 @@ export default function OrdersScreen() {
               .map((m) => ({ label: m.measurementName, value: m._id ?? '', description: m.customerName })),
           helper: t('modal.measurementHint'),
         },
+        {
+          key: 'suitCount',
+          label: t('modal.fields.suitCount'),
+          type: 'number',
+          defaultValue: String(SUIT_COUNT_DEFAULT),
+          helper: t('modal.suitCountHint'),
+        },
         { key: 'price', label: t('modal.fields.price'), type: 'number', required: true, helper: t('modal.priceHint') },
         { key: 'advancePaid', label: t('modal.fields.advancePaid'), type: 'number', defaultValue: '0' },
         {
@@ -144,6 +175,7 @@ export default function OrdersScreen() {
         { key: 'orderNumber', label: t('table.orderNumber') },
         { key: 'status', label: t('table.status') },
         { key: 'dueDate', label: t('table.dueDate'), format: 'date' },
+        { key: 'suitCount', label: t('table.suitCount') },
         { key: 'price', label: t('table.price'), format: 'money' },
         { key: 'advancePaid', label: t('table.advancePaid'), format: 'money' },
         { key: 'balance', label: t('table.balance'), format: 'money' },
@@ -160,5 +192,12 @@ export default function OrdersScreen() {
         });
       }}
     />
+    <OrderPdfSheet
+      key={pdfOrder?._id ?? 'closed'}
+      order={pdfOrder}
+      shopName={user?.companyName || user?.name || ''}
+      onClose={() => setPdfOrder(null)}
+    />
+    </>
   );
 }
