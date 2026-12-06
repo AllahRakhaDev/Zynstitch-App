@@ -112,6 +112,8 @@ type Props = {
     page: number,
     pageSize: number,
     dateRange: DateRange | null,
+    /** Selected chip of `secondaryFilters` ('' = all). */
+    secondaryFilter: string,
   ) => Promise<RemoteListResult>;
   /** Required when `canAdd`/`canEdit` is on. */
   saveRowRemote?: (values: CollectionRow, existing: CollectionRow | null) => Promise<RemoteMutationResult>;
@@ -130,6 +132,8 @@ type Props = {
   extraActionCount?: number;
   /** Quick filter chips shown under the search box (e.g. order status). */
   filters?: FilterOption[];
+  /** A second, independent row of filter chips (e.g. export type on Jobs). */
+  secondaryFilters?: FilterOption[];
   /** Adds a date filter row (quick buttons + calendar), e.g. `{ label: 'Due date' }` for orders. */
   dateFilter?: { label: string };
   /** Card title / subtitle columns (default: first and second column). */
@@ -167,6 +171,7 @@ export function CollectionTableScreen({
   canRefresh = false,
   headerActions,
   filters,
+  secondaryFilters,
   dateFilter,
   titleKey,
   subtitleKey,
@@ -187,6 +192,7 @@ export function CollectionTableScreen({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('');
+  const [secondaryFilter, setSecondaryFilter] = useState('');
   const [datePreset, setDatePreset] = useState<DatePreset>('any');
   const [customDate, setCustomDate] = useState('');
   const datePicker = useDatePicker();
@@ -247,7 +253,7 @@ export function CollectionTableScreen({
       else setLoadingMore(true);
       setLoadError(null);
       try {
-        const response = await loader(search.trim(), filter, nextPage, PAGE_SIZE, dateRange);
+        const response = await loader(search.trim(), filter, nextPage, PAGE_SIZE, dateRange, secondaryFilter);
         if (requestId !== requestIdRef.current) return;
         if (!response.success) {
           setLoadError(response.message || t('unableToLoad', { title }));
@@ -267,7 +273,7 @@ export function CollectionTableScreen({
         }
       }
     },
-    [dateRange, filter, search, t, title],
+    [dateRange, filter, search, secondaryFilter, t, title],
   );
 
   const refreshRows = useCallback(() => fetchPage(0), [fetchPage]);
@@ -627,6 +633,23 @@ export function CollectionTableScreen({
               showSelectedOverlay
               onPress={() => setFilter(option.value)}
               style={[styles.filterChip, filter === option.value && { backgroundColor: colors.backgroundSelected }]}
+              textStyle={styles.filterChipText}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {secondaryFilters?.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {[{ label: t('all'), value: '' }, ...secondaryFilters].map((option) => (
+            <Chip
+              key={option.value || 'all'}
+              selected={secondaryFilter === option.value}
+              showSelectedOverlay
+              onPress={() => setSecondaryFilter(option.value)}
+              style={[styles.filterChip, secondaryFilter === option.value && { backgroundColor: colors.backgroundSelected }]}
               textStyle={styles.filterChipText}
             >
               {option.label}
@@ -1097,14 +1120,12 @@ const STATUS_COLORS: Record<string, { background: string; text: string; icon: Re
   processing: { background: '#fff3e0', text: '#b45309', icon: 'progress-clock' },
   in_progress: { background: '#e3f2fd', text: '#1565c0', icon: 'scissors-cutting' },
   completed: { background: '#e8f5e9', text: '#2e7d32', icon: 'check-circle-outline' },
-  active: { background: '#e8f5e9', text: '#2e7d32', icon: 'check-circle-outline' },
   delivered: { background: '#ede7f6', text: '#5e35b1', icon: 'handshake-outline' },
   failed: { background: '#ffebee', text: '#b3261e', icon: 'alert-circle-outline' },
-  blocked: { background: '#ffebee', text: '#b3261e', icon: 'block-helper' },
 };
 
 export function StatusBadge({ value }: { value: string }) {
-  const { t } = useTranslation(['orders', 'adminUsers', 'jobs', 'common']);
+  const { t } = useTranslation(['orders', 'jobs', 'common']);
   const normalized = value.toLowerCase();
   const palette = STATUS_COLORS[normalized] ?? { background: '#eceff1', text: '#455a64', icon: 'information-outline' as const };
 
@@ -1113,9 +1134,7 @@ export function StatusBadge({ value }: { value: string }) {
       <MaterialCommunityIcons name={palette.icon} size={14} color={palette.text} />
       <Text variant="labelMedium" style={{ color: palette.text, fontWeight: '700' }} numberOfLines={1}>
         {t(`orders:status.${normalized}`, {
-          defaultValue: t(`adminUsers:status.${value}`, {
-            defaultValue: t(`jobs:status.${value.toUpperCase()}`, { defaultValue: value.replaceAll('_', ' ') }),
-          }),
+          defaultValue: t(`jobs:status.${value.toUpperCase()}`, { defaultValue: value.replaceAll('_', ' ') }),
         })}
       </Text>
     </View>
