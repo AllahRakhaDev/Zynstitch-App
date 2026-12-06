@@ -84,7 +84,9 @@
     "title": "Export {{title}}",
     "message": "An export job will be created. Track it and download the Excel file from Jobs once it completes.",
     "fileName": "File name (optional)",
-    "created": "Export job created. Check Jobs for the file."
+    "created": "Export job created. Check Jobs for the file.",
+    "fileNameHint": "Letters (English or Urdu), numbers, spaces and _ - . ( ) only.",
+    "invalidFileName": "Use letters (English or Urdu), numbers, spaces and _ - . ( ) only, up to 100 characters. Don't start with a dot."
   },
   "recordsCount": "{{shown}} of {{total}} records",
   "searchEntity": "Search {{title}}",

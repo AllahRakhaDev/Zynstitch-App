@@ -44,7 +44,8 @@
     "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
     "downloadNotAvailable": "ڈاؤن لوڈ ابھی دستیاب نہیں",
     "downloadStarted": "ڈاؤن لوڈ شروع ہو گیا",
-    "downloadFail": "فائل ڈاؤن لوڈ نہیں ہو سکی"
+    "downloadFail": "فائل ڈاؤن لوڈ نہیں ہو سکی",
+    "invalidFileName": "یہ فائل کا نام استعمال نہیں ہو سکتا۔ صرف حروف، نمبر، خالی جگہ اور _ - . ( ) استعمال کریں۔"
   },
   "status": {
     "PROCESSING": "بن رہی ہے",
