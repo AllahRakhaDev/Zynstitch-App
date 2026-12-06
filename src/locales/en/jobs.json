@@ -44,7 +44,8 @@
     "somethingWentWrong": "Something went wrong.",
     "downloadNotAvailable": "Download not available",
     "downloadStarted": "Download started successfully",
-    "downloadFail": "Failed to download file"
+    "downloadFail": "Failed to download file",
+    "invalidFileName": "This file name can't be used. Use letters, numbers, spaces and _ - . ( ) only."
   },
   "status": {
     "PROCESSING": "Processing",

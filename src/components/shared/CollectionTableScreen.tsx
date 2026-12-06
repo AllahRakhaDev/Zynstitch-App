@@ -20,6 +20,7 @@ import {
   Button,
   Chip,
   Dialog,
+  HelperText,
   IconButton,
   Portal,
   Searchbar,
@@ -35,6 +36,7 @@ import { DateField, useDatePicker } from '@/components/shared/DatePicker';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSnackbar } from '@/providers/SnackbarProvider';
+import { EXPORT_FILE_NAME_MAX, exportBaseName, isValidExportFileName } from '@/utils/exportFileName';
 import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, toInputDate } from '@/utils/format';
 
 type CollectionRow = Record<string, unknown>;
@@ -213,6 +215,7 @@ export function CollectionTableScreen({
   const [saving, setSaving] = useState(false);
   const [exportDialogVisible, setExportDialogVisible] = useState(false);
   const [exportFileName, setExportFileName] = useState('');
+  const exportFileNameInvalid = !isValidExportFileName(exportFileName);
   const [exporting, setExporting] = useState(false);
 
   const numColumns = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
@@ -441,10 +444,10 @@ export function CollectionTableScreen({
   };
 
   const confirmServerExport = async () => {
-    if (!onExport) return;
+    if (!onExport || exportFileNameInvalid) return;
     setExporting(true);
     try {
-      const response = await onExport(exportFileName.trim() || undefined);
+      const response = await onExport(exportBaseName(exportFileName) || undefined);
       if (!response.success) {
         showError(response.message || t('UnableToExport', { title }));
         return;
@@ -791,12 +794,22 @@ export function CollectionTableScreen({
               value={exportFileName}
               onChangeText={setExportFileName}
               autoCapitalize="none"
+              maxLength={EXPORT_FILE_NAME_MAX + 5}
+              error={exportFileNameInvalid}
               right={<TextInput.Affix text=".xlsx" />}
             />
+            <HelperText type={exportFileNameInvalid ? 'error' : 'info'} visible>
+              {exportFileNameInvalid ? t('exportDialog.invalidFileName') : t('exportDialog.fileNameHint')}
+            </HelperText>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setExportDialogVisible(false)} disabled={exporting}>{t('cancel')}</Button>
-            <Button mode="contained" onPress={() => void confirmServerExport()} loading={exporting}>
+            <Button
+              mode="contained"
+              onPress={() => void confirmServerExport()}
+              loading={exporting}
+              disabled={exporting || exportFileNameInvalid}
+            >
               {t('Export')}
             </Button>
           </Dialog.Actions>
