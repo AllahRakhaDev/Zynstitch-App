@@ -58,6 +58,7 @@
       "bottomOpening": "Bottom Opening (پانچہ)",
       "cuff": "Cuff (کف)",
       "collarStyle": "Collar / Ban (کالر / بین)",
+      "stitchType": "Silai (سلائی)",
       "hasChakPattiKaaj": "Chak Patti Kaaj (چاک پٹی کاج)",
       "hasChestPocket": "Chest Pocket (چھاتی جیب)",
       "hasSidePockets": "Side Pockets (سائیڈ جیب)",
@@ -68,6 +69,10 @@
       "collar": "Collar",
       "ban": "Ban",
       "other": "Other"
+    },
+    "stitchTypes": {
+      "single": "Single Silai",
+      "double": "Double Silai"
     },
     "actions": {
       "create": "Create",

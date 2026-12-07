@@ -58,6 +58,7 @@
       "bottomOpening": "پانچہ",
       "cuff": "کف",
       "collarStyle": "کالر / بین",
+      "stitchType": "سلائی",
       "hasChakPattiKaaj": "چاک پٹی کاج",
       "hasChestPocket": "سامنے کی جیب",
       "hasSidePockets": "سائیڈ کی جیبیں",
@@ -68,6 +69,10 @@
       "collar": "کالر",
       "ban": "بین",
       "other": "کوئی اور"
+    },
+    "stitchTypes": {
+      "single": "سنگل سلائی",
+      "double": "ڈبل سلائی"
     },
     "actions": {
       "create": "سیو کریں",
