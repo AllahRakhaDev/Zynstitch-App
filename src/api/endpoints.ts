@@ -1,6 +1,6 @@
 /**
  * REST paths served by zynstitch-app-backend (NestJS).
- * Set the base URL with EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL — keep these paths aligned with the backend.
+ * Set the base URL with EXPO_PUBLIC_API_BASE_URL — keep these paths aligned with the backend.
  */
 export const endpoints = {
   auth: {

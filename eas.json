@@ -11,14 +11,14 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL": "https://zynstitch-app-backend.vercel.app",
+        "EXPO_PUBLIC_API_BASE_URL": "https://zynstitch-app-backend.vercel.app",
         "EXPO_PUBLIC_SUPPORT_PHONE": "03053442386"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_ZYNSTITCH_API_BASE_URL": "https://zynstitch-app-backend.vercel.app",
+        "EXPO_PUBLIC_API_BASE_URL": "https://zynstitch-app-backend.vercel.app",
         "EXPO_PUBLIC_SUPPORT_PHONE": "03053442386"
       }
     }
