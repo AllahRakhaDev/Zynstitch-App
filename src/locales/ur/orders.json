@@ -32,7 +32,8 @@
     "dueDate": "دینے کی تاریخ",
     "notes": "نوٹ",
     "actions": "ایکشن",
-    "balance": "باقی رقم"
+    "balance": "باقی رقم",
+    "suitCount": "سوٹ"
   },
   "status": {
     "all": "سب",
@@ -54,7 +55,8 @@
       "orderDate": "آرڈر کی تاریخ",
       "dueDate": "دینے کی تاریخ",
       "notes": "نوٹ",
-      "measurementOptional": "ناپ (اگر ہو)"
+      "measurementOptional": "ناپ (اگر ہو)",
+      "suitCount": "سوٹوں کی تعداد"
     },
     "actions": {
       "create": "سیو کریں",
@@ -64,7 +66,8 @@
       "cancel": "کینسل"
     },
     "measurementHint": "پہلے گاہک چنیں، پھر اس کا ناپ",
-    "priceHint": "پوری سلائی کی رقم (روپے)"
+    "priceHint": "پوری سلائی کی رقم (روپے)",
+    "suitCountHint": "اختیاری۔ خالی ہو تو 1۔"
   },
   "section": {
     "orderInfo": "آرڈر کی تفصیل",
@@ -81,7 +84,8 @@
       "orderDateRequired": "آرڈر کی تاریخ لکھیں",
       "dueDateRequired": "دینے کی تاریخ لکھیں",
       "dueDateAfterOrderDate": "دینے کی تاریخ آرڈر کی تاریخ سے پہلے نہیں ہو سکتی",
-      "invalidDate": "تاریخ صحیح لکھیں، مثال: 2026-12-25"
+      "invalidDate": "تاریخ صحیح لکھیں، مثال: 2026-12-25",
+      "suitCountInvalid": "سوٹوں کی تعداد 1 سے 100 تک کا پورا عدد ہو۔"
     }
   },
   "confirmDeleteModal": {

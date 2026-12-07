@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Lets WhatsApp read the slip image the app hands it (nothing else is shared). -->
+    <provider
+      android:name=".WhatsAppDirectFileProvider"
+      android:authorities="${applicationId}.WhatsAppDirectFileProvider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/whatsapp_direct_paths" />
+    </provider>
+  </application>
+
+  <!-- Android 11+: needed to check whether WhatsApp / WhatsApp Business is installed. -->
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+  </queries>
+</manifest>

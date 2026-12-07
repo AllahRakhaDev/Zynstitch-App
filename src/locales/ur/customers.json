@@ -9,7 +9,8 @@
     "phone": "فون",
     "email": "ای میل",
     "address": "پتہ",
-    "actions": "ایکشن"
+    "actions": "ایکشن",
+    "addMeasurement": "ناپ شامل کریں"
   },
   "messages": {
     "loading": "گاہک لوڈ ہو رہے ہیں...",
@@ -35,7 +36,8 @@
       "phone": "موبائل نمبر",
       "email": "ای میل",
       "address": "پتہ",
-      "emailOptional": "ای میل (اگر ہو)"
+      "emailOptional": "ای میل (اگر ہو)",
+      "addMeasurementNext": "اس کے بعد ناپ لکھیں"
     },
     "actions": {
       "create": "سیو کریں",

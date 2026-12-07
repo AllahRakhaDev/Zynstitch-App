@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { deleteMeasurement, fetchAllMeasurements, saveMeasurement } from '@/api';
-import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
+import { CollectionTableScreen } from '@/components/shared/CollectionTableScreen';
+import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
+import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { useExportJob } from '@/hooks/use-export-job';
 import { useLookupData } from '@/hooks/use-lookup-data';
-import { useSession } from '@/providers/AuthProvider';
 import type { IMeasurement } from '@/types/measurements.types';
 import { todayInput } from '@/utils/format';
-import { MeasurementPdfSheet } from '@/components/measurements/MeasurementPdfSheet';
+import { buildMeasurementSlip } from '@/utils/measurementSlip';
 
 const SIZE_FIELDS = [
   'kameezLength',
@@ -27,8 +28,8 @@ export default function MeasurementsScreen() {
   const { t } = useTranslation('measurements');
   const exportJob = useExportJob('measurements');
   const { customers } = useLookupData();
-  const [pdfMeasurement, setPdfMeasurement] = useState<IMeasurement | null>(null);
-  const { user } = useSession();
+  // `?new=1&customerId=…&from=customers`: opened right after adding a customer; go back there after saving.
+  const { from } = useLocalSearchParams<{ from?: string }>();
 
   const loadMeasurements = async (search: string, _filter: string, page: number, pageSize: number) => {
     const response = await fetchAllMeasurements(page, pageSize, search ? { search } : undefined);
@@ -41,7 +42,7 @@ export default function MeasurementsScreen() {
   };
 
   return (
-    <>
+    <SlipCaptureProvider>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
@@ -50,14 +51,16 @@ export default function MeasurementsScreen() {
       titleKey="customerName"
       subtitleKey="measurementName"
       renderExtraActions={(row) => (
-        <TableActionButton
-          icon="file-pdf-box"
-          iconColor="#c62828"
-          containerColor="#fdecea"
-          accessibilityLabel={t('downloadPdf.action')}
-          onPress={() => setPdfMeasurement(row as unknown as IMeasurement)}
+        <SlipActionButtons
+          build={(language, shopName, logo) => buildMeasurementSlip(row as unknown as IMeasurement, shopName, language, logo)}
+          customerPhone={String(row.customerPhone ?? '')}
+          customerName={String(row.customerName ?? '')}
         />
       )}
+      prefillFromParams={['customerId']}
+      onSaved={(_saved, { created }) => {
+        if (created && from === 'customers' && router.canGoBack()) router.back();
+      }}
       canRefresh
       loadRows={loadMeasurements}
       saveRowRemote={async (values, existing) => {
@@ -133,12 +136,6 @@ export default function MeasurementsScreen() {
         };
       }}
     />
-    <MeasurementPdfSheet
-      key={pdfMeasurement?._id ?? 'closed'}
-      measurement={pdfMeasurement}
-      shopName={user?.companyName || user?.name || ''}
-      onClose={() => setPdfMeasurement(null)}
-    />
-    </>
+    </SlipCaptureProvider>
   );
 }

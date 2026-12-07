@@ -141,6 +141,13 @@ type Props = {
   subtitleKey?: string;
   /** Status column rendered as a coloured badge on the card. */
   statusKey?: string;
+  /**
+   * Form fields that a `?new=1` link may fill in, e.g. `['customerId']` so
+   * `?new=1&customerId=…` opens the add form with that customer chosen.
+   */
+  prefillFromParams?: string[];
+  /** Called after a successful save (create or edit) with the saved row and the form values. */
+  onSaved?: (saved: CollectionRow, info: { created: boolean; values: CollectionRow }) => void;
 };
 
 const PAGE_SIZE = 30;
@@ -173,6 +180,8 @@ export function CollectionTableScreen({
   filters,
   secondaryFilters,
   dateFilter,
+  prefillFromParams,
+  onSaved,
   titleKey,
   subtitleKey,
   statusKey,
@@ -182,7 +191,7 @@ export function CollectionTableScreen({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { showSuccess, showError } = useSnackbar();
-  const params = useLocalSearchParams<{ new?: string }>();
+  const params = useLocalSearchParams<Record<string, string | undefined>>();
 
   const [rows, setRows] = useState<CollectionRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -289,26 +298,38 @@ export function CollectionTableScreen({
 
   const hasMore = rows.length < total;
 
-  const openCreate = useCallback(() => {
-    setEditingRow(null);
-    setFormError(null);
-    setFormValues(
-      Object.fromEntries(
-        fields.map((field) => [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')]),
-      ),
-    );
-    setFormOpen(true);
-  }, [fields]);
+  const openCreate = useCallback(
+    (prefill: Record<string, string> = {}) => {
+      setEditingRow(null);
+      setFormError(null);
+      setFormValues({
+        ...Object.fromEntries(
+          fields.map((field) => [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')]),
+        ),
+        ...prefill,
+      });
+      setFormOpen(true);
+    },
+    [fields],
+  );
 
-  // Dashboard quick actions open the "add" form directly with `?new=1`.
+  // Dashboard quick actions (and other screens) open the "add" form directly
+  // with `?new=1`, optionally filling `prefillFromParams` fields from the link.
+  const prefillKey = (prefillFromParams ?? []).map((key) => `${key}=${params[key] ?? ''}`).join('&');
   useEffect(() => {
     if (params.new !== '1' || !canAdd) return;
+    const prefill = Object.fromEntries(
+      prefillKey
+        .split('&')
+        .map((pair) => pair.split('='))
+        .filter(([key, value]) => key && value),
+    ) as Record<string, string>;
     const frame = requestAnimationFrame(() => {
-      openCreate();
-      router.setParams({ new: undefined });
+      openCreate(prefill);
+      router.setParams({ new: undefined, ...Object.fromEntries(Object.keys(prefill).map((key) => [key, undefined])) });
     });
     return () => cancelAnimationFrame(frame);
-  }, [canAdd, openCreate, params.new]);
+  }, [canAdd, openCreate, params.new, prefillKey]);
 
   const openEdit = (row: CollectionRow) => {
     setViewingRow(null);
@@ -412,6 +433,7 @@ export function CollectionTableScreen({
     setFormValues({});
     showSuccess(t(wasEditing ? 'updatedSuccessfully' : 'addedSuccessfully', { singularTitle }));
     if (!wasEditing) void refreshRows();
+    onSaved?.(saved, { created: !wasEditing, values: convertedValues });
   };
 
   const removeRow = (row: CollectionRow) => {
@@ -603,7 +625,7 @@ export function CollectionTableScreen({
       {canAdd || canExport || headerActions ? (
         <View style={styles.headerActions}>
           {canAdd ? (
-            <Button mode="contained" icon="plus" onPress={openCreate} style={styles.addButton} contentStyle={styles.buttonContent}>
+            <Button mode="contained" icon="plus" onPress={() => openCreate()} style={styles.addButton} contentStyle={styles.buttonContent}>
               {t('addEntity', { singularTitle })}
             </Button>
           ) : null}
@@ -721,7 +743,7 @@ export function CollectionTableScreen({
         {t('noRecordsFound', { title })}
       </Text>
       {canAdd && !search && !filter && !dateRange ? (
-        <Button mode="contained" icon="plus" onPress={openCreate} contentStyle={styles.buttonContent}>
+        <Button mode="contained" icon="plus" onPress={() => openCreate()} contentStyle={styles.buttonContent}>
           {t('addEntity', { singularTitle })}
         </Button>
       ) : null}

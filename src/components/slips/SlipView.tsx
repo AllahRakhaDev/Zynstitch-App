@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react';
+import { Image, StyleSheet, Text, View, type TextStyle } from 'react-native';
+
+import { formatSlipDate, type SlipCell, type SlipContent } from '@/utils/slip';
+
+/** Width the slip is laid out at; captured at 3× (1080 px), sharp on any phone. */
+export const SLIP_WIDTH = 360;
+
+type Props = {
+  content: SlipContent;
+  /** Font family name for Urdu text, once loaded. */
+  urduFontFamily?: string;
+  /** Called once the slip (and its logo) is drawn, so it can be captured. */
+  onReady?: () => void;
+};
+
+const hasUrdu = (text: string) => /[؀-ۿ]/.test(text);
+
+/**
+ * The customer slip as a picture: always white "paper", like a printed slip.
+ * English reads left to right; Urdu right to left in Nastaliq. Numbers,
+ * phones and amounts keep their left-to-right order.
+ */
+export function SlipView({ content, urduFontFamily, onReady }: Props) {
+  const rtl = content.language === 'ur';
+  const [laidOut, setLaidOut] = useState(false);
+  const [logoDone, setLogoDone] = useState(!content.logoDataUrl);
+
+  useEffect(() => {
+    if (laidOut && logoDone) onReady?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when both are done
+  }, [laidOut, logoDone]);
+
+  // Urdu words get Nastaliq (with room for its tall letters); everything else the system font.
+  const font = (text: string): TextStyle | undefined =>
+    hasUrdu(text) && urduFontFamily ? { fontFamily: urduFontFamily, lineHeight: 30, writingDirection: 'rtl' } : undefined;
+  const align: TextStyle = { textAlign: rtl ? 'right' : 'left' };
+
+  const grid = (cells: SlipCell[]) => (
+    <View style={[styles.grid, rtl && styles.rowReverse]}>
+      {cells.map(([label, value], i) => (
+        <View key={`${label}-${i}`} style={[styles.cell, Math.floor(i / 2) % 2 === 1 && styles.stripe]}>
+          <Text style={[styles.label, align, font(label)]} numberOfLines={1}>{label}</Text>
+          <Text style={[styles.value, align, font(value)]} numberOfLines={2}>{value || '-'}</Text>
+        </View>
+      ))}
+    </View>
+  );
+
+  const generated = `${content.generatedOnLabel}: ${formatSlipDate(new Date(), content.language)}`;
+
+  return (
+    <View style={styles.paper} onLayout={() => setLaidOut(true)} collapsable={false}>
+      <View style={[styles.banner, rtl && styles.rowReverse]}>
+        {content.logoDataUrl ? (
+          <View style={styles.logoTile}>
+            <Image
+              source={{ uri: content.logoDataUrl }}
+              style={styles.logo}
+              resizeMode="contain"
+              onLoad={() => setLogoDone(true)}
+              onError={() => setLogoDone(true)}
+            />
+          </View>
+        ) : null}
+        <View style={styles.flex}>
+          <Text style={[styles.shop, align, font(content.shopName)]} numberOfLines={1}>
+            {content.shopName || 'Zynstitch'}
+          </Text>
+          <Text style={[styles.title, align, font(content.title)]}>{content.title}</Text>
+          <Text style={[styles.date, align, font(generated)]}>{generated}</Text>
+        </View>
+      </View>
+
+      <View style={styles.body}>
+        {content.sections.map((section, i) => (
+          <View key={section.title ?? `top-${i}`} style={styles.section}>
+            {section.title ? (
+              <Text style={[styles.sectionTitle, align, font(section.title)]}>{section.title}</Text>
+            ) : null}
+            {grid(section.cells)}
+          </View>
+        ))}
+        {content.notes?.text.trim() ? (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, align, font(content.notes.title)]}>{content.notes.title}</Text>
+            <Text style={[styles.notes, align, font(content.notes.text)]}>{content.notes.text.trim()}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.footer}>
+        <Text style={[styles.footerText, align, font(content.shopName)]} numberOfLines={1}>
+          {content.shopName || 'Zynstitch'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  rowReverse: { flexDirection: 'row-reverse' },
+  paper: { width: SLIP_WIDTH, backgroundColor: '#ffffff' },
+  banner: { backgroundColor: '#1565c0', padding: 16, gap: 12, flexDirection: 'row', alignItems: 'center' },
+  logoTile: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 44, height: 44 },
+  shop: { color: '#ffffff', fontSize: 18, fontWeight: '700' },
+  title: { color: 'rgba(255,255,255,0.92)', fontSize: 13, marginTop: 2 },
+  date: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 2 },
+  body: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4, gap: 10 },
+  section: { gap: 4 },
+  sectionTitle: {
+    color: '#00796b',
+    fontSize: 14,
+    fontWeight: '700',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+    paddingBottom: 3,
+    marginBottom: 2,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: '50%', paddingHorizontal: 6, paddingVertical: 5 },
+  stripe: { backgroundColor: '#f6f8fa' },
+  label: { color: '#5b6470', fontSize: 11 },
+  value: { color: '#1b1f24', fontSize: 14, fontWeight: '600' },
+  notes: { color: '#1b1f24', fontSize: 13, paddingHorizontal: 6 },
+  footer: { borderTopWidth: 1, borderTopColor: '#e0e0e0', marginHorizontal: 14, marginTop: 8, paddingVertical: 8 },
+  footerText: { color: '#777777', fontSize: 10 },
+});
