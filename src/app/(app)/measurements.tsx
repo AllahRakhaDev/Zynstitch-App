@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { deleteMeasurement, fetchAllMeasurements, saveMeasurement } from '@/api';
+import { deleteMeasurement, fetchAllMeasurements, fetchMeasurementById, saveMeasurement } from '@/api';
 import { CollectionTableScreen } from '@/components/shared/CollectionTableScreen';
 import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
-import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { useExportJob } from '@/hooks/use-export-job';
 import { useLookupData } from '@/hooks/use-lookup-data';
 import type { IMeasurement } from '@/types/measurements.types';
+import { formatPhone } from '@/utils/account';
 import { todayInput } from '@/utils/format';
 import { buildMeasurementSlip } from '@/utils/measurementSlip';
 
@@ -26,6 +26,7 @@ const SIZE_FIELDS = [
 
 export default function MeasurementsScreen() {
   const { t } = useTranslation('measurements');
+  const { t: tc } = useTranslation('common');
   const exportJob = useExportJob('measurements');
   const { customers } = useLookupData();
   // `?new=1&customerId=…&from=customers`: opened right after adding a customer; go back there after saving.
@@ -42,7 +43,6 @@ export default function MeasurementsScreen() {
   };
 
   return (
-    <SlipCaptureProvider>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
@@ -63,6 +63,10 @@ export default function MeasurementsScreen() {
       }}
       canRefresh
       loadRows={loadMeasurements}
+      loadRowById={async (id) => {
+        const response = await fetchMeasurementById(id);
+        return response.success && response.data ? { ...response.data } : null;
+      }}
       saveRowRemote={async (values, existing) => {
         // Same rule as the website: new measurements are dated today or later;
         // on edit an unchanged (older) date is kept, a changed one must be today or later.
@@ -96,7 +100,8 @@ export default function MeasurementsScreen() {
           label: t('form.customer'),
           type: 'select',
           required: true,
-          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: c.phone })),
+          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: formatPhone(c.phone) })),
+          searchPlaceholder: tc('searchNameOrPhone'),
         },
         { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint') },
         { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: todayInput() },
@@ -119,6 +124,15 @@ export default function MeasurementsScreen() {
           options: [
             { label: t('form.stitchTypes.single'), value: 'single' },
             { label: t('form.stitchTypes.double'), value: 'double' },
+          ],
+        },
+        {
+          key: 'hemStyle',
+          label: t('form.fields.hemStyle'),
+          type: 'select',
+          options: [
+            { label: t('form.hemStyles.square'), value: 'square' },
+            { label: t('form.hemStyles.round'), value: 'round' },
           ],
         },
         { key: 'hasChakPattiKaaj', label: t('form.fields.hasChakPattiKaaj'), type: 'toggle' },
@@ -145,6 +159,5 @@ export default function MeasurementsScreen() {
         };
       }}
     />
-    </SlipCaptureProvider>
   );
 }

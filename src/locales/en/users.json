@@ -6,7 +6,7 @@
       "pin": "PIN"
     },
     "placeholders": {
-      "phone": "03001234567"
+      "phone": "03XXXXXXXXX"
     },
     "actions": {
       "submit": "Sign In",
@@ -27,7 +27,7 @@
     },
     "errors": {
       "phoneRequired": "Mobile number is required.",
-      "invalidPhone": "Enter a mobile number like 03001234567.",
+      "invalidPhone": "Enter a mobile number like 03XXXXXXXXX.",
       "pinRequired": "PIN is required.",
       "invalidPin": "PIN must be 6 to 8 digits.",
       "weakPin": "This PIN is too easy to guess."

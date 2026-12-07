@@ -55,7 +55,7 @@
       "email": "ای میل",
       "emailPlaceholder": "مثلاً ali@example.com",
       "phone": "موبائل نمبر (اختیاری)",
-      "phonePlaceholder": "مثلاً 0300 1234567",
+      "phonePlaceholder": "مثلاً 03XX XXXXXXX",
       "message": "پیغام",
       "messagePlaceholder": "ہم آپ کی کیا مدد کر سکتے ہیں؟"
     },

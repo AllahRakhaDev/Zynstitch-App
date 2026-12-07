@@ -20,6 +20,7 @@ type FieldKey =
   | (typeof SIZE_KEYS)[number]
   | 'collarStyle'
   | 'stitchType'
+  | 'hemStyle'
   | 'hasChakPattiKaaj'
   | 'hasChestPocket'
   | 'hasSidePockets'
@@ -40,6 +41,7 @@ type MeasurementSlipText = {
   fields: Record<FieldKey, string>;
   collarStyles: Record<string, string>;
   stitchTypes: Record<string, string>;
+  hemStyles: Record<string, string>;
 };
 
 /**
@@ -73,6 +75,7 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
       cuff: 'Cuff',
       collarStyle: 'Collar / Ban',
       stitchType: 'Silai',
+      hemStyle: 'Gheera Shape',
       hasChakPattiKaaj: 'Chak Patti Kaaj',
       hasChestPocket: 'Chest Pocket',
       hasSidePockets: 'Side Pockets',
@@ -80,6 +83,7 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
     },
     collarStyles: { noCollar: 'No Collar', collar: 'Collar', ban: 'Ban', other: 'Other' },
     stitchTypes: { single: 'Single', double: 'Double' },
+    hemStyles: { square: 'Square', round: 'Round' },
   },
   ur: {
     title: 'ناپ کی پرچی',
@@ -106,6 +110,7 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
       cuff: 'کف',
       collarStyle: 'کالر / بین',
       stitchType: 'سلائی',
+      hemStyle: 'گھیرے کی شکل',
       hasChakPattiKaaj: 'چاک پٹی کاج',
       hasChestPocket: 'سامنے کی جیب',
       hasSidePockets: 'سائیڈ کی جیبیں',
@@ -113,6 +118,7 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
     },
     collarStyles: { noCollar: 'بغیر کالر', collar: 'کالر', ban: 'بین', other: 'کوئی اور' },
     stitchTypes: { single: 'سنگل', double: 'ڈبل' },
+    hemStyles: { square: 'چورس', round: 'گول' },
   },
 };
 
@@ -128,6 +134,7 @@ export function buildMeasurementSlip(
   const yesNo = (value?: boolean) => (value === true ? L.yes : value === false ? L.no : '-');
   const collar = m.collarStyle ? (L.collarStyles[m.collarStyle] ?? m.collarStyle) : '-';
   const stitch = m.stitchType ? (L.stitchTypes[m.stitchType] ?? m.stitchType) : '-';
+  const hem = m.hemStyle ? (L.hemStyles[m.hemStyle] ?? m.hemStyle) : '-';
   return {
     language,
     shopName,
@@ -146,7 +153,7 @@ export function buildMeasurementSlip(
       { title: L.measurementTitle, cells: SIZE_KEYS.map((key): SlipCell => [f[key], show(m[key])]) },
       {
         title: L.designTitle,
-        cells: [[f.collarStyle, collar], [f.stitchType, stitch], ...DESIGN_FLAGS.map((key): SlipCell => [f[key], yesNo(m[key])])],
+        cells: [[f.collarStyle, collar], [f.stitchType, stitch], [f.hemStyle, hem], ...DESIGN_FLAGS.map((key): SlipCell => [f[key], yesNo(m[key])])],
       },
     ],
     notes: m.notes ? { title: L.notes, text: String(m.notes) } : undefined,

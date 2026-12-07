@@ -19,6 +19,8 @@ export interface IMeasurement {
   collarStyle?: string;
   /** Single or double silai (stitching). */
   stitchType?: 'single' | 'double' | '';
+  /** Gheera (hem) shape: square (chorus) or round (gol). */
+  hemStyle?: 'square' | 'round' | '';
   hasChakPattiKaaj?: boolean;
   hasChestPocket?: boolean;
   hasSidePockets?: boolean;

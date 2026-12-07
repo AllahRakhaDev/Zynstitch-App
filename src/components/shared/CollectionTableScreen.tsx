@@ -38,6 +38,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSnackbar } from '@/providers/SnackbarProvider';
 import { EXPORT_FILE_NAME_MAX, exportBaseName, isValidExportFileName } from '@/utils/exportFileName';
 import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, toInputDate } from '@/utils/format';
+import { normalizePhone } from '@/utils/account';
 
 type CollectionRow = Record<string, unknown>;
 
@@ -57,6 +58,8 @@ export type FormField = {
   getOptions?: (values: Record<string, string | boolean>) => { label: string; value: string; description?: string }[];
   /** Short hint shown under the input (e.g. the expected phone format). */
   helper?: string;
+  /** `select`: always show the search box (lists that grow, like customers), with this placeholder. */
+  searchPlaceholder?: string;
 };
 
 export type TableColumn = {
@@ -101,6 +104,13 @@ type Props = {
   /** Tab roots have nowhere to go back to, so they hide the back arrow. */
   showBack?: boolean;
   renderExtraActions?: (row: CollectionRow) => React.ReactNode;
+  /** Extra content under the fields on the details page (e.g. a customer's measurements). */
+  renderDetailsExtra?: (row: CollectionRow) => React.ReactNode;
+  /**
+   * Loads one record by id, so a link with `?view=<id>` opens its details page
+   * (e.g. a measurement card on a customer's details).
+   */
+  loadRowById?: (id: string) => Promise<CollectionRow | null>;
   prepareRow?: (values: CollectionRow, existing: CollectionRow | null) => CollectionRow;
   /**
    * Loads one page from the backend. `page` starts at 0; `filter` is the selected
@@ -171,6 +181,8 @@ export function CollectionTableScreen({
   showBack = true,
   prepareRow,
   renderExtraActions,
+  renderDetailsExtra,
+  loadRowById,
   loadRows,
   saveRowRemote,
   deleteRowRemote,
@@ -330,6 +342,23 @@ export function CollectionTableScreen({
     });
     return () => cancelAnimationFrame(frame);
   }, [canAdd, openCreate, params.new, prefillKey]);
+
+  // `?view=<id>`: open that record's details page (links from other screens).
+  const viewParam = typeof params.view === 'string' ? params.view : '';
+  useEffect(() => {
+    if (!viewParam || !loadRowById) return;
+    let active = true;
+    void loadRowById(viewParam).then((row) => {
+      if (!active) return;
+      if (row) setViewingRow(prepareRow ? prepareRow(row, null) : row);
+      else showError(t('unableToLoad', { title: singularTitle }));
+      router.setParams({ view: undefined });
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per link
+  }, [viewParam]);
 
   const openEdit = (row: CollectionRow) => {
     setViewingRow(null);
@@ -892,6 +921,7 @@ export function CollectionTableScreen({
                   </View>
                 ))}
               </View>
+              {renderDetailsExtra ? renderDetailsExtra(viewingRow) : null}
             </ScrollView>
             <View style={[styles.sheetFooter, styles.detailFooter, { borderTopColor: colors.outline, backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
               {renderExtraActions ? renderExtraActions(viewingRow) : null}
@@ -1032,13 +1062,19 @@ function SelectField({
   const [query, setQuery] = useState('');
   const options = useMemo(() => field.options ?? [], [field.options]);
   const selected = options.find((option) => option.value === value);
-  const searchable = options.length > 6;
+  const searchable = Boolean(field.searchPlaceholder) || options.length > 6;
   const visibleOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
-    return options.filter(
-      (option) => option.label.toLowerCase().includes(q) || option.description?.toLowerCase().includes(q),
-    );
+    // Phone numbers match however they are typed: 0300…, 300…, 92300… or with spaces.
+    const qDigits = q.replace(/[\s\-+()]/g, '');
+    const phoneQuery = /^\d{3,}$/.test(qDigits) ? (qDigits.startsWith('0') ? `92${qDigits.slice(1)}` : qDigits) : null;
+    return options.filter((option) => {
+      if (option.label.toLowerCase().includes(q) || option.description?.toLowerCase().includes(q)) return true;
+      if (!phoneQuery || !option.description) return false;
+      const phone = normalizePhone(option.description) ?? option.description.replace(/\D/g, '');
+      return phone.includes(phoneQuery);
+    });
   }, [options, query]);
 
   useEffect(() => {
@@ -1075,7 +1111,7 @@ function SelectField({
             </View>
             {searchable ? (
               <Searchbar
-                placeholder={t('Search')}
+                placeholder={field.searchPlaceholder ?? t('Search')}
                 value={query}
                 onChangeText={setQuery}
                 autoFocus

@@ -59,6 +59,7 @@
       "cuff": "Cuff (کف)",
       "collarStyle": "Collar / Ban (کالر / بین)",
       "stitchType": "Silai (سلائی)",
+      "hemStyle": "Gheera Shape (گھیرے کی شکل)",
       "hasChakPattiKaaj": "Chak Patti Kaaj (چاک پٹی کاج)",
       "hasChestPocket": "Chest Pocket (چھاتی جیب)",
       "hasSidePockets": "Side Pockets (سائیڈ جیب)",
@@ -74,13 +75,17 @@
       "single": "Single Silai",
       "double": "Double Silai"
     },
+    "hemStyles": {
+      "square": "Square",
+      "round": "Round"
+    },
     "actions": {
       "create": "Create",
       "update": "Update",
       "saving": "Saving...",
       "cancel": "Cancel"
     },
-    "measurementNameHint": "e.g. Shalwar Kameez, Waistcoat"
+    "measurementNameHint": "e.g. Shalwar Kameez, Winter Suit"
   },
   "validation": {
     "required": "This field is required",

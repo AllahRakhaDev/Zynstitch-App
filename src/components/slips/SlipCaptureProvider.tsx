@@ -17,7 +17,7 @@ const READY_TIMEOUT_MS = 10_000;
 /**
  * Turns slips into pictures. The slip is drawn off-screen, then captured at
  * 3× (1080 px wide) as a JPG. One capture at a time; later ones wait.
- * Wrap a screen with it and use `useSlipCapture()` inside.
+ * Mounted once at the app root (around the Portal host); use `useSlipCapture()` anywhere.
  */
 export function SlipCaptureProvider({ children }: { children: ReactNode }) {
   const [fontsLoaded] = useFonts({ NotoNastaliqUrdu_400Regular });

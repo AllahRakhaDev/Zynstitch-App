@@ -6,7 +6,7 @@
       "pin": "پن"
     },
     "placeholders": {
-      "phone": "03001234567"
+      "phone": "03XXXXXXXXX"
     },
     "actions": {
       "submit": "سائن اِن کریں",
@@ -27,7 +27,7 @@
     },
     "errors": {
       "phoneRequired": "موبائل نمبر لکھنا ضروری ہے۔",
-      "invalidPhone": "موبائل نمبر اس طرح لکھیں: 03001234567",
+      "invalidPhone": "موبائل نمبر اس طرح لکھیں: 03XXXXXXXXX",
       "pinRequired": "پن لکھنا ضروری ہے۔",
       "invalidPin": "پن 6 سے 8 ہندسوں کا ہونا چاہیے۔",
       "weakPin": "یہ پن آسانی سے اندازہ لگایا جا سکتا ہے۔"

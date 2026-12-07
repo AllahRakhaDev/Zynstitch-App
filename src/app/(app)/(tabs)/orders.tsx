@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { deleteOrder, fetchAllOrders, saveOrder } from '@/api';
 import { CollectionTableScreen, type DateRange } from '@/components/shared/CollectionTableScreen';
 import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
-import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { useExportJob } from '@/hooks/use-export-job';
 import { useLookupData } from '@/hooks/use-lookup-data';
 import type { IOrder, OrderStatus } from '@/types/orders.types';
+import { formatPhone } from '@/utils/account';
 import { addDaysToInput, todayInput } from '@/utils/format';
 import { parseSuitCount, suitCountOf, SUIT_COUNT_DEFAULT } from '@/utils/suitCount';
 import { buildOrderSlip } from '@/utils/orderSlip';
@@ -22,6 +22,7 @@ const withBalance = <T extends Record<string, unknown>>(order: T) => ({
 
 export default function OrdersScreen() {
   const { t } = useTranslation('orders');
+  const { t: tc } = useTranslation('common');
   const exportJob = useExportJob('orders');
   const { customers, measurements } = useLookupData({ measurements: true });
 
@@ -43,7 +44,6 @@ export default function OrdersScreen() {
   };
 
   return (
-    <SlipCaptureProvider>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
@@ -117,7 +117,8 @@ export default function OrdersScreen() {
           label: t('modal.fields.customer'),
           type: 'select',
           required: true,
-          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: c.phone })),
+          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: formatPhone(c.phone) })),
+          searchPlaceholder: tc('searchNameOrPhone'),
         },
         {
           key: 'measurementId',
@@ -127,6 +128,7 @@ export default function OrdersScreen() {
             measurements
               .filter((m) => !values.customerId || m.customerId === values.customerId)
               .map((m) => ({ label: m.measurementName, value: m._id ?? '', description: m.customerName })),
+          searchPlaceholder: tc('Search'),
           helper: t('modal.measurementHint'),
         },
         {
@@ -172,6 +174,5 @@ export default function OrdersScreen() {
         });
       }}
     />
-    </SlipCaptureProvider>
   );
 }

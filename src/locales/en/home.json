@@ -55,7 +55,7 @@
       "email": "Email address",
       "emailPlaceholder": "e.g. ali@example.com",
       "phone": "Mobile number (optional)",
-      "phonePlaceholder": "e.g. 0300 1234567",
+      "phonePlaceholder": "e.g. 03XX XXXXXXX",
       "message": "Message",
       "messagePlaceholder": "How can we help?"
     },
