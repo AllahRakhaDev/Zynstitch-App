@@ -19,6 +19,7 @@ export const SIZE_KEYS = [
 type FieldKey =
   | (typeof SIZE_KEYS)[number]
   | 'collarStyle'
+  | 'stitchType'
   | 'hasChakPattiKaaj'
   | 'hasChestPocket'
   | 'hasSidePockets'
@@ -38,6 +39,7 @@ type MeasurementSlipText = {
   no: string;
   fields: Record<FieldKey, string>;
   collarStyles: Record<string, string>;
+  stitchTypes: Record<string, string>;
 };
 
 /**
@@ -70,12 +72,14 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
       bottomOpening: 'Bottom Opening',
       cuff: 'Cuff',
       collarStyle: 'Collar / Ban',
+      stitchType: 'Silai',
       hasChakPattiKaaj: 'Chak Patti Kaaj',
       hasChestPocket: 'Chest Pocket',
       hasSidePockets: 'Side Pockets',
       hasShalwarPocket: 'Shalwar Pocket',
     },
     collarStyles: { noCollar: 'No Collar', collar: 'Collar', ban: 'Ban', other: 'Other' },
+    stitchTypes: { single: 'Single', double: 'Double' },
   },
   ur: {
     title: 'ناپ کی پرچی',
@@ -101,12 +105,14 @@ export const MEASUREMENT_SLIP_TEXT: Record<SlipLanguage, MeasurementSlipText> = 
       bottomOpening: 'پانچہ',
       cuff: 'کف',
       collarStyle: 'کالر / بین',
+      stitchType: 'سلائی',
       hasChakPattiKaaj: 'چاک پٹی کاج',
       hasChestPocket: 'سامنے کی جیب',
       hasSidePockets: 'سائیڈ کی جیبیں',
       hasShalwarPocket: 'شلوار کی جیب',
     },
     collarStyles: { noCollar: 'بغیر کالر', collar: 'کالر', ban: 'بین', other: 'کوئی اور' },
+    stitchTypes: { single: 'سنگل', double: 'ڈبل' },
   },
 };
 
@@ -121,6 +127,7 @@ export function buildMeasurementSlip(
   const f = L.fields;
   const yesNo = (value?: boolean) => (value === true ? L.yes : value === false ? L.no : '-');
   const collar = m.collarStyle ? (L.collarStyles[m.collarStyle] ?? m.collarStyle) : '-';
+  const stitch = m.stitchType ? (L.stitchTypes[m.stitchType] ?? m.stitchType) : '-';
   return {
     language,
     shopName,
@@ -139,7 +146,7 @@ export function buildMeasurementSlip(
       { title: L.measurementTitle, cells: SIZE_KEYS.map((key): SlipCell => [f[key], show(m[key])]) },
       {
         title: L.designTitle,
-        cells: [[f.collarStyle, collar], ...DESIGN_FLAGS.map((key): SlipCell => [f[key], yesNo(m[key])])],
+        cells: [[f.collarStyle, collar], [f.stitchType, stitch], ...DESIGN_FLAGS.map((key): SlipCell => [f[key], yesNo(m[key])])],
       },
     ],
     notes: m.notes ? { title: L.notes, text: String(m.notes) } : undefined,

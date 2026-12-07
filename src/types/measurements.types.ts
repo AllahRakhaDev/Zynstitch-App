@@ -17,6 +17,8 @@ export interface IMeasurement {
   bottomOpening?: string | number;
   cuff?: string | number;
   collarStyle?: string;
+  /** Single or double silai (stitching). */
+  stitchType?: 'single' | 'double' | '';
   hasChakPattiKaaj?: boolean;
   hasChestPocket?: boolean;
   hasSidePockets?: boolean;

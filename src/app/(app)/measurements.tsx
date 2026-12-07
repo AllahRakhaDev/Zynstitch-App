@@ -112,6 +112,15 @@ export default function MeasurementsScreen() {
             { label: t('form.collarStyles.other'), value: 'other' },
           ],
         },
+        {
+          key: 'stitchType',
+          label: t('form.fields.stitchType'),
+          type: 'select',
+          options: [
+            { label: t('form.stitchTypes.single'), value: 'single' },
+            { label: t('form.stitchTypes.double'), value: 'double' },
+          ],
+        },
         { key: 'hasChakPattiKaaj', label: t('form.fields.hasChakPattiKaaj'), type: 'toggle' },
         { key: 'hasChestPocket', label: t('form.fields.hasChestPocket'), type: 'toggle' },
         { key: 'hasSidePockets', label: t('form.fields.hasSidePockets'), type: 'toggle' },
