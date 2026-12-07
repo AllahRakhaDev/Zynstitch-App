@@ -3,12 +3,14 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Portal } from 'react-native-paper';
 
 import '@/i18n.config';
 
 import { useTranslation } from 'react-i18next';
 
 import { LoadingScreen } from '@/components/shared/LoadingScreen';
+import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { AuthProvider, useSession } from '@/providers/AuthProvider';
 import SnackbarProvider from '@/providers/SnackbarProvider';
 import ThemeProvider from '@/providers/ThemeProvider';
@@ -40,7 +42,13 @@ export default function RootLayout() {
       <AuthProvider>
         <ThemeProvider>
           <SnackbarProvider>
-            <RootNavigator />
+            {/* Pop-ups (Paper Portals: record details, forms) are drawn in this host, inside the
+                snackbar and slip providers, so their buttons can show toasts and make slips. */}
+            <SlipCaptureProvider>
+              <Portal.Host>
+                <RootNavigator />
+              </Portal.Host>
+            </SlipCaptureProvider>
           </SnackbarProvider>
         </ThemeProvider>
       </AuthProvider>

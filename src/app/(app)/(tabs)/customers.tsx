@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
 import { deleteCustomer, fetchAllCustomers, saveCustomer } from '@/api';
+import { CustomerMeasurements } from '@/components/customers/CustomerMeasurements';
 import { CollectionTableScreen, TableActionButton } from '@/components/shared/CollectionTableScreen';
 import { useExportJob } from '@/hooks/use-export-job';
 import type { ICustomer } from '@/types/customer.types';
@@ -37,6 +38,11 @@ export default function CustomersScreen() {
       loadRows={loadCustomers}
       titleKey="name"
       subtitleKey="phone"
+      renderDetailsExtra={(row) =>
+        typeof row._id === 'string' ? (
+          <CustomerMeasurements key={row._id} customerId={row._id} onAdd={() => addMeasurementFor(row._id as string)} />
+        ) : null
+      }
       renderExtraActions={(row) => {
         const url = getWhatsAppUrl(String(row.phone ?? ''), String(row.name ?? ''));
         return (

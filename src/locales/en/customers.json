@@ -46,7 +46,7 @@
       "updating": "Updating...",
       "cancel": "Cancel"
     },
-    "phoneHint": "Example: 03001234567"
+    "phoneHint": "Example: 03XXXXXXXXX"
   },
   "confirmDeleteModal": {
     "title": "Delete Customer",
@@ -82,5 +82,11 @@
     "invalidPhone": "Invalid phone number. Use 03XXXXXXXXX (11 digits) or 923XXXXXXXXX (12 digits).",
     "hasLinkedRecords": "This customer has orders or measurements. Delete those first."
   },
-  "singularTitle": "Customer"
+  "singularTitle": "Customer",
+  "details": {
+    "measurements": "Measurements",
+    "addMeasurement": "Add",
+    "noMeasurements": "No measurements yet.",
+    "measurementsFailed": "Could not load measurements."
+  }
 }

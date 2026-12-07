@@ -35,6 +35,7 @@ export function SlipView({ content, urduFontFamily, onReady }: Props) {
   const font = (text: string): TextStyle | undefined =>
     hasUrdu(text) && urduFontFamily ? { fontFamily: urduFontFamily, lineHeight: 30, writingDirection: 'rtl' } : undefined;
   const align: TextStyle = { textAlign: rtl ? 'right' : 'left' };
+  const alignEnd: TextStyle = { textAlign: rtl ? 'left' : 'right' };
 
   const grid = (cells: SlipCell[]) => (
     <View style={[styles.grid, rtl && styles.rowReverse]}>
@@ -63,12 +64,13 @@ export function SlipView({ content, urduFontFamily, onReady }: Props) {
             />
           </View>
         ) : null}
-        <View style={styles.flex}>
-          <Text style={[styles.shop, align, font(content.shopName)]} numberOfLines={1}>
-            {content.shopName || 'Zynstitch'}
-          </Text>
-          <Text style={[styles.title, align, font(content.title)]}>{content.title}</Text>
-          <Text style={[styles.date, align, font(generated)]}>{generated}</Text>
+        {/* Shop name beside the logo; slip title and date on the far side, so both sides of the banner are used. */}
+        <Text style={[styles.flex, styles.shop, align, font(content.shopName)]} numberOfLines={2}>
+          {content.shopName || 'Zynstitch'}
+        </Text>
+        <View style={styles.bannerEnd}>
+          <Text style={[styles.title, alignEnd, font(content.title)]} numberOfLines={1}>{content.title}</Text>
+          <Text style={[styles.date, alignEnd, font(generated)]} numberOfLines={1}>{generated}</Text>
         </View>
       </View>
 
@@ -105,8 +107,9 @@ const styles = StyleSheet.create({
   banner: { backgroundColor: '#1565c0', padding: 16, gap: 12, flexDirection: 'row', alignItems: 'center' },
   logoTile: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
   logo: { width: 44, height: 44 },
-  shop: { color: '#ffffff', fontSize: 18, fontWeight: '700' },
-  title: { color: 'rgba(255,255,255,0.92)', fontSize: 13, marginTop: 2 },
+  shop: { color: '#ffffff', fontSize: 20, fontWeight: '700' },
+  bannerEnd: { maxWidth: '48%', flexShrink: 0 },
+  title: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
   date: { color: 'rgba(255,255,255,0.8)', fontSize: 11, marginTop: 2 },
   body: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4, gap: 10 },
   section: { gap: 4 },

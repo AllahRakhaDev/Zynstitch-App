@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library/legacy';
 import * as Sharing from 'expo-sharing';
@@ -5,6 +6,11 @@ import { Linking, Platform } from 'react-native';
 
 import { canSendDirect, sendImageDirect } from '../../modules/whatsapp-direct';
 import { getWhatsAppUrl, normalizePhone } from '@/utils/whatsapp';
+
+/** Expo Go on Android refuses gallery access and has no WhatsApp module; a real (EAS) build has both. */
+const isAndroidExpoGo =
+  Platform.OS === 'android' &&
+  (Constants.executionEnvironment === ExecutionEnvironment.StoreClient || Constants.appOwnership === 'expo');
 
 /** Why saving failed: the person refused photo access, or something else. */
 export class SlipPermissionError extends Error {
@@ -38,16 +44,36 @@ function downloadOnWeb(dataUri: string, fileName: string) {
   link.click();
 }
 
-/** Saves the slip picture to the phone's photos (gallery). Web: downloads it. */
-export async function saveSlipToPhotos(uri: string, fileName: string): Promise<void> {
+/** How the slip was saved: straight into the photos, or through the share sheet (Expo Go). */
+export type SaveResult = 'saved' | 'sheet';
+
+/**
+ * Saves the slip picture to the phone's photos (gallery). Web: downloads it.
+ * Expo Go on Android can't write to the gallery, so it opens the share sheet,
+ * where the person can pick Save / Gallery.
+ */
+export async function saveSlipToPhotos(uri: string, fileName: string, dialogTitle?: string): Promise<SaveResult> {
   if (Platform.OS === 'web') {
     downloadOnWeb(uri, fileName);
-    return;
+    return 'saved';
   }
+  const shareInstead = async (): Promise<SaveResult> => {
+    await Sharing.shareAsync(uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle });
+    return 'sheet';
+  };
+  if (isAndroidExpoGo) return shareInstead();
   // Write-only access: the app never reads the person's photos.
-  const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+  let permission: MediaLibrary.PermissionResponse;
+  try {
+    permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+  } catch (error) {
+    // The request itself was rejected (Expo Go refuses gallery access), not refused by the person.
+    console.warn('[slips] gallery not available here, using the share sheet', error);
+    return shareInstead();
+  }
   if (!permission.granted) throw new SlipPermissionError();
   await MediaLibrary.saveToLibraryAsync(uri);
+  return 'saved';
 }
 
 /** How the slip went out: straight into the chat, through the share sheet, or (web) downloaded + chat opened. */

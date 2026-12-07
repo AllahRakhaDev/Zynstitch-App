@@ -122,9 +122,11 @@
     "download": "Save slip picture",
     "sendWhatsApp": "Send slip on WhatsApp",
     "saved": "Slip saved to your photos.",
+    "saveSheetHint": "Choose Save or Gallery to keep the slip.",
     "failed": "Could not create the slip.",
     "noPermission": "Allow photo access in Settings to save slips.",
     "sheetHint": "Choose WhatsApp, then the customer.",
     "attachHint": "Slip downloaded. Attach it in the customer’s chat with 📎."
-  }
+  },
+  "searchNameOrPhone": "Search by name or phone"
 }

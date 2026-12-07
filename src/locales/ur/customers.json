@@ -46,7 +46,7 @@
       "updating": "اپڈیٹ ہو رہا ہے...",
       "cancel": "کینسل"
     },
-    "phoneHint": "مثال: 03001234567"
+    "phoneHint": "مثال: 03XXXXXXXXX"
   },
   "confirmDeleteModal": {
     "title": "گاہک ڈیلیٹ کریں",
@@ -79,8 +79,14 @@
     "exportJobCreated": "ایکسل فائل بن رہی ہے",
     "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
     "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
-    "invalidPhone": "موبائل نمبر غلط ہے۔ 03001234567 کی طرح 11 ہندسوں کا نمبر لکھیں۔",
+    "invalidPhone": "موبائل نمبر غلط ہے۔ 03XXXXXXXXX کی طرح 11 ہندسوں کا نمبر لکھیں۔",
     "hasLinkedRecords": "اس گاہک کے آرڈر یا ناپ موجود ہیں۔ پہلے وہ ڈیلیٹ کریں۔"
   },
-  "singularTitle": "گاہک"
+  "singularTitle": "گاہک",
+  "details": {
+    "measurements": "ناپ",
+    "addMeasurement": "نیا ناپ",
+    "noMeasurements": "ابھی کوئی ناپ نہیں۔",
+    "measurementsFailed": "ناپ لوڈ نہیں ہو سکے۔"
+  }
 }

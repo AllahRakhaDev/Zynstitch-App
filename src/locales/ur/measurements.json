@@ -59,6 +59,7 @@
       "cuff": "کف",
       "collarStyle": "کالر / بین",
       "stitchType": "سلائی",
+      "hemStyle": "گھیرے کی شکل",
       "hasChakPattiKaaj": "چاک پٹی کاج",
       "hasChestPocket": "سامنے کی جیب",
       "hasSidePockets": "سائیڈ کی جیبیں",
@@ -74,13 +75,17 @@
       "single": "سنگل سلائی",
       "double": "ڈبل سلائی"
     },
+    "hemStyles": {
+      "square": "چورس",
+      "round": "گول"
+    },
     "actions": {
       "create": "سیو کریں",
       "update": "اپڈیٹ کریں",
       "saving": "سیو ہو رہا ہے...",
       "cancel": "کینسل"
     },
-    "measurementNameHint": "مثال: شلوار قمیض، ویسٹ کوٹ"
+    "measurementNameHint": "مثال: شلوار قمیض، سردیوں کا سوٹ"
   },
   "validation": {
     "required": "یہ لکھنا ضروری ہے",

@@ -9,7 +9,7 @@ const messages: Record<string, string> = {
   'login.messages.sessionEnded': 'Your session has ended. Please sign in again.',
   'login.messages.pinChangeRequired': 'Please set a new PIN to continue.',
   'login.messages.unexpectedError': 'Something went wrong. Please try again.',
-  'login.errors.invalidPhone': 'Enter a mobile number like 03001234567.',
+  'login.errors.invalidPhone': 'Enter a mobile number like 03XXXXXXXXX.',
   'login.errors.invalidPin': 'PIN must be 6 to 8 digits.',
   'login.errors.weakPin': 'This PIN is too easy to guess.',
   'profile.updateSuccess': 'Profile updated successfully.',

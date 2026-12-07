@@ -63,8 +63,9 @@ export function SlipActionButtons({ build, customerPhone, customerName }: Props)
     setBusy('download');
     try {
       const slip = await makeSlip();
-      await saveSlipToPhotos(slip.uri, slip.fileName);
-      showSuccess(t('slip.saved'));
+      const result = await saveSlipToPhotos(slip.uri, slip.fileName, t('slip.download'));
+      if (result === 'saved') showSuccess(t('slip.saved'));
+      else showInfo(t('slip.saveSheetHint'));
     } catch (error) {
       console.error('[slips] save failed', error);
       showError(error instanceof SlipPermissionError ? t('slip.noPermission') : t('slip.failed'));
