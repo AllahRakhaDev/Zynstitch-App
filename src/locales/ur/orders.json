@@ -121,23 +121,5 @@
     "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
     "advanceExceedsPrice": "ایڈوانس قیمت سے زیادہ نہیں ہو سکتا"
   },
-  "singularTitle": "آرڈر",
-  "pdf": {
-    "title": "آرڈر کی پی ڈی ایف",
-    "preparing": "پی ڈی ایف بن رہی ہے…",
-    "sendWhatsApp": "واٹس ایپ",
-    "whatsAppHint": "واٹس ایپ: لسٹ میں واٹس ایپ چنیں، پھر گاہک۔ مفت، کوئی پیڈ سروس نہیں۔",
-    "print": "پرنٹ",
-    "shareSheetHint": "واٹس ایپ چنیں، پھر گاہک۔",
-    "language": "پی ڈی ایف کی زبان",
-    "download": "پی ڈی ایف ڈاؤن لوڈ کریں",
-    "downloaded": "{{folder}} میں ڈاؤن لوڈ ہو گئی: {{file}}",
-    "downloadFailed": "پی ڈی ایف ڈاؤن لوڈ نہیں ہو سکی۔",
-    "cancel": "کینسل"
-  },
-  "downloadPdf": {
-    "action": "آرڈر کی پی ڈی ایف",
-    "failed": "پی ڈی ایف نہیں بن سکی۔",
-    "shareFailed": "اس فون پر شیئر نہیں ہو سکا۔"
-  }
+  "singularTitle": "آرڈر"
 }

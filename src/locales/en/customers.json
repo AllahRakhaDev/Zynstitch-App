@@ -9,7 +9,8 @@
     "phone": "Phone",
     "email": "Email",
     "address": "Address",
-    "actions": "Actions"
+    "actions": "Actions",
+    "addMeasurement": "Add measurement"
   },
   "messages": {
     "loading": "Loading customers...",
@@ -35,7 +36,8 @@
       "phone": "Phone",
       "email": "Email",
       "address": "Address",
-      "emailOptional": "Email (optional)"
+      "emailOptional": "Email (optional)",
+      "addMeasurementNext": "Add measurement next"
     },
     "actions": {
       "create": "Create",

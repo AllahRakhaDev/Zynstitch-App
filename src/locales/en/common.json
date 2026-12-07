@@ -117,5 +117,14 @@
   "pickDate": "Pick a date",
   "anyDate": "Any date",
   "next7Days": "Next 7 days",
-  "done": "Done"
+  "done": "Done",
+  "slip": {
+    "download": "Save slip picture",
+    "sendWhatsApp": "Send slip on WhatsApp",
+    "saved": "Slip saved to your photos.",
+    "failed": "Could not create the slip.",
+    "noPermission": "Allow photo access in Settings to save slips.",
+    "sheetHint": "Choose WhatsApp, then the customer.",
+    "attachHint": "Slip downloaded. Attach it in the customer’s chat with 📎."
+  }
 }

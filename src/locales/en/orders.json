@@ -121,23 +121,5 @@
     "somethingWentWrong": "Something went wrong.",
     "advanceExceedsPrice": "Advance paid cannot be more than the price"
   },
-  "singularTitle": "Order",
-  "pdf": {
-    "title": "Order PDF",
-    "preparing": "Creating PDF…",
-    "sendWhatsApp": "WhatsApp",
-    "whatsAppHint": "WhatsApp: choose WhatsApp in the list, then the customer. Free, no paid service needed.",
-    "print": "Print",
-    "shareSheetHint": "Choose WhatsApp, then the customer.",
-    "language": "PDF language",
-    "download": "Download PDF",
-    "downloaded": "Downloaded to {{folder}}: {{file}}",
-    "downloadFailed": "Could not download the PDF.",
-    "cancel": "Cancel"
-  },
-  "downloadPdf": {
-    "action": "Order PDF",
-    "failed": "Could not create the PDF.",
-    "shareFailed": "Could not open sharing on this phone."
-  }
+  "singularTitle": "Order"
 }

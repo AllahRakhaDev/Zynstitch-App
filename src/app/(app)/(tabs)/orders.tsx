@@ -1,17 +1,15 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking } from 'react-native';
 
 import { deleteOrder, fetchAllOrders, saveOrder } from '@/api';
-import { OrderPdfSheet } from '@/components/orders/OrderPdfSheet';
-import { CollectionTableScreen, TableActionButton, type DateRange } from '@/components/shared/CollectionTableScreen';
+import { CollectionTableScreen, type DateRange } from '@/components/shared/CollectionTableScreen';
+import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
+import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { useExportJob } from '@/hooks/use-export-job';
 import { useLookupData } from '@/hooks/use-lookup-data';
-import { useSession } from '@/providers/AuthProvider';
 import type { IOrder, OrderStatus } from '@/types/orders.types';
 import { addDaysToInput, todayInput } from '@/utils/format';
 import { parseSuitCount, suitCountOf, SUIT_COUNT_DEFAULT } from '@/utils/suitCount';
-import { getWhatsAppUrl } from '@/utils/whatsapp';
+import { buildOrderSlip } from '@/utils/orderSlip';
 
 const ORDER_STATUSES: OrderStatus[] = ['pending', 'in_progress', 'completed', 'delivered'];
 
@@ -26,8 +24,6 @@ export default function OrdersScreen() {
   const { t } = useTranslation('orders');
   const exportJob = useExportJob('orders');
   const { customers, measurements } = useLookupData({ measurements: true });
-  const { user } = useSession();
-  const [pdfOrder, setPdfOrder] = useState<IOrder | null>(null);
 
   const loadOrders = async (search: string, status: string, page: number, pageSize: number, due: DateRange | null) => {
     const filters: Record<string, string> = {};
@@ -47,7 +43,7 @@ export default function OrdersScreen() {
   };
 
   return (
-    <>
+    <SlipCaptureProvider>
     <CollectionTableScreen
       title={t('title')}
       singularTitle={t('singularTitle')}
@@ -61,29 +57,13 @@ export default function OrdersScreen() {
       statusKey="status"
       filters={ORDER_STATUSES.map((status) => ({ label: t(`status.${status}`), value: status }))}
       dateFilter={{ label: t('filters.dueDate') }}
-      renderExtraActions={(row) => {
-        const url = getWhatsAppUrl(String(row.customerPhone ?? ''), String(row.customerName ?? ''));
-        return (
-          <>
-            <TableActionButton
-              icon="file-pdf-box"
-              iconColor="#c62828"
-              containerColor="#fdecea"
-              accessibilityLabel={t('downloadPdf.action')}
-              onPress={() => setPdfOrder(row as unknown as IOrder)}
-            />
-            {url ? (
-              <TableActionButton
-                icon="whatsapp"
-                iconColor="#1da851"
-                containerColor="#e6f7ec"
-                accessibilityLabel="WhatsApp"
-                onPress={() => void Linking.openURL(url)}
-              />
-            ) : null}
-          </>
-        );
-      }}
+      renderExtraActions={(row) => (
+        <SlipActionButtons
+          build={(language, shopName, logo) => buildOrderSlip(row as unknown as IOrder, shopName, language, logo)}
+          customerPhone={String(row.customerPhone ?? '')}
+          customerName={String(row.customerName ?? '')}
+        />
+      )}
       saveRowRemote={async (values, existing) => {
         const price = Number(values.price || 0);
         const advancePaid = Number(values.advancePaid || 0);
@@ -192,12 +172,6 @@ export default function OrdersScreen() {
         });
       }}
     />
-    <OrderPdfSheet
-      key={pdfOrder?._id ?? 'closed'}
-      order={pdfOrder}
-      shopName={user?.companyName || user?.name || ''}
-      onClose={() => setPdfOrder(null)}
-    />
-    </>
+    </SlipCaptureProvider>
   );
 }
