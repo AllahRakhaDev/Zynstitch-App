@@ -31,7 +31,7 @@ export interface SlipContent {
   sections: SlipSection[];
   /** Free text at the end (measurement notes); omitted when empty. */
   notes?: { title: string; text: string };
-  /** File name for saving and sharing, e.g. `Ali Khan - ORD-2026-0001.jpg`. */
+  /** File name for saving and sharing, e.g. `Ali Khan - Order 1042.jpg`. */
   fileName: string;
 }
 

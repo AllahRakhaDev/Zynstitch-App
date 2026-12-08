@@ -24,4 +24,7 @@ export interface CreateExportJobPayload {
   entity: ExportEntity;
   fileName?: string;
   filters?: Record<string, unknown>;
+  /** Optional range, Pakistan days (YYYY-MM-DD), both included. */
+  dateFrom?: string;
+  dateTo?: string;
 }

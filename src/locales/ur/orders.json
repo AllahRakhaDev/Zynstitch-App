@@ -26,6 +26,7 @@
     "customerName": "گاہک کا نام",
     "customerPhone": "گاہک کا فون",
     "price": "قیمت",
+    "discount": "رعایت",
     "advancePaid": "ایڈوانس",
     "status": "اسٹیٹس",
     "orderDate": "آرڈر کی تاریخ",
@@ -51,6 +52,7 @@
       "orderNumber": "آرڈر نمبر",
       "status": "اسٹیٹس",
       "price": "قیمت",
+      "discount": "رعایت",
       "advancePaid": "ایڈوانس",
       "orderDate": "آرڈر کی تاریخ",
       "dueDate": "دینے کی تاریخ",
@@ -67,6 +69,7 @@
     },
     "measurementHint": "پہلے گاہک چنیں، پھر اس کا ناپ",
     "priceHint": "پوری سلائی کی رقم (روپے)",
+    "discountHint": "اختیاری۔ 0 سے قیمت تک۔",
     "suitCountHint": "اختیاری۔ خالی ہو تو 1۔"
   },
   "section": {
@@ -119,7 +122,9 @@
     "exportJobCreated": "ایکسل فائل بن رہی ہے",
     "exportJobCreateFail": "ایکسل فائل نہیں بن سکی",
     "somethingWentWrong": "کچھ گڑبڑ ہو گئی۔ دوبارہ کوشش کریں۔",
-    "advanceExceedsPrice": "ایڈوانس قیمت سے زیادہ نہیں ہو سکتا"
+    "advanceExceedsPrice": "ایڈوانس رعایت کے بعد کی قیمت سے زیادہ نہیں ہو سکتا",
+    "discountExceedsPrice": "رعایت قیمت سے زیادہ نہیں ہو سکتی",
+    "discountInvalid": "رعایت 0 یا اس سے زیادہ ہونی چاہیے"
   },
   "singularTitle": "آرڈر"
 }

@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import type { DashboardOrder, DashboardStats } from '@/types/dashboard.types';
 import type { OrderStatus } from '@/types/orders.types';
-import { formatDisplayDate, formatMoney, todayInput, toInputDate } from '@/utils/format';
+import { formatDisplayDate, formatMoney, todayInput, toInputDate, formatOrderNumber } from '@/utils/format';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -124,10 +124,10 @@ export default function DashboardScreen() {
       >
         <View style={styles.flex}>
           <Text variant="titleSmall" numberOfLines={1} style={styles.orderTitle}>
-            {order.customerName || order.orderNumber}
+            {order.customerName || formatOrderNumber(order.orderNumber)}
           </Text>
           <Text variant="bodySmall" numberOfLines={1} style={{ color: overdue ? colors.error : colors.textSecondary }}>
-            {order.orderNumber} · {overdue ? `${t('dashboard:due.overdue')} · ` : ''}
+            {formatOrderNumber(order.orderNumber)} · {overdue ? `${t('dashboard:due.overdue')} · ` : ''}
             {t('dueOn', { date: formatDisplayDate(order.dueDate) })} · {formatMoney(order.price)}
           </Text>
         </View>

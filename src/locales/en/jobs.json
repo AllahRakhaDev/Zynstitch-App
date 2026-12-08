@@ -45,7 +45,8 @@
     "downloadNotAvailable": "Download not available",
     "downloadStarted": "Download started successfully",
     "downloadFail": "Failed to download file",
-    "invalidFileName": "This file name can't be used. Use letters, numbers, spaces and _ - . ( ) only."
+    "invalidFileName": "This file name can't be used. Use letters, numbers, spaces and _ - . ( ) only.",
+    "invalidDateRange": "Choose a valid date range: \"To\" must be on or after \"From\"."
   },
   "status": {
     "PROCESSING": "Processing",

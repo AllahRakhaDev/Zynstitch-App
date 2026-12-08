@@ -4,27 +4,27 @@ import { deleteOrder, fetchAllOrders, saveOrder } from '@/api';
 import { CollectionTableScreen, type DateRange } from '@/components/shared/CollectionTableScreen';
 import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
 import { useExportJob } from '@/hooks/use-export-job';
-import { useLookupData } from '@/hooks/use-lookup-data';
 import type { IOrder, OrderStatus } from '@/types/orders.types';
-import { formatPhone } from '@/utils/account';
 import { addDaysToInput, todayInput } from '@/utils/format';
+import { loadCustomerOptions, loadMeasurementOptions, resolveCustomerOption, resolveMeasurementOption } from '@/utils/pickerOptions';
 import { parseSuitCount, suitCountOf, SUIT_COUNT_DEFAULT } from '@/utils/suitCount';
 import { buildOrderSlip } from '@/utils/orderSlip';
 
 const ORDER_STATUSES: OrderStatus[] = ['pending', 'in_progress', 'completed', 'delivered'];
 
-/** Remaining amount the customer still has to pay; older orders without a suit count show 1. */
+/** Remaining amount the customer still has to pay (after discount); older orders without a suit count show 1. */
 const withBalance = <T extends Record<string, unknown>>(order: T) => ({
   ...order,
   suitCount: suitCountOf(order),
-  balance: Math.max(0, Number(order.price ?? 0) - Number(order.advancePaid ?? 0)),
+  discount: Number(order.discount ?? 0),
+  balance: Math.max(0, Number(order.price ?? 0) - Number(order.discount ?? 0) - Number(order.advancePaid ?? 0)),
 });
 
 export default function OrdersScreen() {
   const { t } = useTranslation('orders');
+  const { t: tCommon } = useTranslation('common');
   const { t: tc } = useTranslation('common');
   const exportJob = useExportJob('orders');
-  const { customers, measurements } = useLookupData({ measurements: true });
 
   const loadOrders = async (search: string, status: string, page: number, pageSize: number, due: DateRange | null) => {
     const filters: Record<string, string> = {};
@@ -50,6 +50,7 @@ export default function OrdersScreen() {
       entity="orders"
       showBack={false}
       onExport={exportJob}
+      exportRangeHint={tCommon('exportRange.by.orders')}
       canRefresh
       loadRows={loadOrders}
       titleKey="customerName"
@@ -70,7 +71,16 @@ export default function OrdersScreen() {
         if (!Number.isFinite(price) || !Number.isFinite(advancePaid) || price < 0 || advancePaid < 0) {
           return { success: false, message: t('form.validation.priceRequired'), data: null };
         }
-        if (advancePaid > price) {
+        // Optional discount: 0 up to the price (the backend checks it too).
+        const discount = Number(values.discount || 0);
+        if (!Number.isFinite(discount) || discount < 0) {
+          return { success: false, message: t('serviceMessages.discountInvalid'), data: null };
+        }
+        if (discount > price) {
+          return { success: false, message: t('serviceMessages.discountExceedsPrice'), data: null };
+        }
+        // The customer pays the price after discount, so the advance can't be more than that.
+        if (advancePaid > price - discount) {
           return { success: false, message: t('serviceMessages.advanceExceedsPrice'), data: null };
         }
         // Optional: empty means 1; otherwise a whole number from 1 to 100 (the backend checks it too).
@@ -91,10 +101,11 @@ export default function OrdersScreen() {
           _id: typeof existing?._id === 'string' ? existing._id : undefined,
           customerId: String(values.customerId ?? ''),
           measurementId: values.measurementId ? String(values.measurementId) : null,
-          // The order number is assigned by the server on create (ORD-YYYY-NNNN) and never changes.
+          // The order number is given out by the server on create (1, 2, 3…) and never changes.
           suitCount,
           price,
           advancePaid,
+          discount,
           status: (String(values.status || 'pending') as OrderStatus),
           orderDate,
           dueDate,
@@ -117,18 +128,17 @@ export default function OrdersScreen() {
           label: t('modal.fields.customer'),
           type: 'select',
           required: true,
-          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: formatPhone(c.phone) })),
+          loadOptions: loadCustomerOptions,
+          resolveOption: resolveCustomerOption,
+          clears: ['measurementId'],
           searchPlaceholder: tc('searchNameOrPhone'),
         },
         {
           key: 'measurementId',
           label: t('modal.fields.measurementOptional'),
           type: 'select',
-          getOptions: (values) =>
-            measurements
-              .filter((m) => !values.customerId || m.customerId === values.customerId)
-              .map((m) => ({ label: m.measurementName, value: m._id ?? '', description: m.customerName })),
-          searchPlaceholder: tc('Search'),
+          loadOptions: loadMeasurementOptions,
+          resolveOption: resolveMeasurementOption,
           helper: t('modal.measurementHint'),
         },
         {
@@ -139,6 +149,7 @@ export default function OrdersScreen() {
           helper: t('modal.suitCountHint'),
         },
         { key: 'price', label: t('modal.fields.price'), type: 'number', required: true, helper: t('modal.priceHint') },
+        { key: 'discount', label: t('modal.fields.discount'), type: 'number', defaultValue: '0', helper: t('modal.discountHint') },
         { key: 'advancePaid', label: t('modal.fields.advancePaid'), type: 'number', defaultValue: '0' },
         {
           key: 'status',
@@ -154,25 +165,22 @@ export default function OrdersScreen() {
       ]}
       columns={[
         { key: 'customerName', label: t('table.customerName') },
-        { key: 'orderNumber', label: t('table.orderNumber') },
+        { key: 'orderNumber', label: t('table.orderNumber'), format: 'orderNumber' },
         { key: 'status', label: t('table.status') },
         { key: 'dueDate', label: t('table.dueDate'), format: 'date' },
         { key: 'suitCount', label: t('table.suitCount') },
         { key: 'price', label: t('table.price'), format: 'money' },
+        { key: 'discount', label: t('table.discount'), format: 'money', hideInCard: true },
         { key: 'advancePaid', label: t('table.advancePaid'), format: 'money' },
         { key: 'balance', label: t('table.balance'), format: 'money' },
         { key: 'orderDate', label: t('table.orderDate'), format: 'date', hideInCard: true },
         { key: 'customerPhone', label: t('table.customerPhone'), hideInCard: true },
         { key: 'notes', label: t('table.notes'), hideInCard: true },
       ]}
-      prepareRow={(values) => {
-        const customer = customers.find((item) => item._id === values.customerId);
-        return withBalance({
-          ...values,
-          customerName: values.customerName ?? customer?.name ?? '',
-          customerPhone: values.customerPhone ?? customer?.phone ?? '',
-        });
-      }}
+      prepareRow={(values) =>
+        // Saved orders come back from the server with the customer's name and phone.
+        withBalance({ ...values, customerName: values.customerName ?? '', customerPhone: values.customerPhone ?? '' })
+      }
     />
   );
 }

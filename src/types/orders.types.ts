@@ -7,11 +7,14 @@ export interface IOrder {
   customerName?: string;
   customerPhone?: string;
   measurementId?: string | null;
-  orderNumber?: string;
+  /** The shop's running order number (1, 2, 3…), shown as #1042. Set by the server. */
+  orderNumber?: number;
   /** Number of suits, 1 to 100 (missing on older orders = 1). */
   suitCount?: number;
   price: number;
   advancePaid: number;
+  /** Discount on the price (0 to price); older orders have none. */
+  discount?: number;
   status: OrderStatus;
   orderDate: string | Date;
   dueDate: string | Date;

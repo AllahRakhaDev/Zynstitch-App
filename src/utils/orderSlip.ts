@@ -1,5 +1,5 @@
 import type { IOrder, OrderStatus } from '@/types/orders.types';
-import { formatMoney } from '@/utils/format';
+import { formatMoney, formatOrderNumber } from '@/utils/format';
 import { displayPhone, formatSlipDate, show, slipFileName, type SlipContent, type SlipLanguage } from '@/utils/slip';
 import { suitCountOf } from '@/utils/suitCount';
 
@@ -16,6 +16,7 @@ type OrderSlipText = {
   suitCount: string;
   paymentTitle: string;
   total: string;
+  discount: string;
   advancePaid: string;
   remaining: string;
   statuses: Record<OrderStatus, string>;
@@ -40,6 +41,7 @@ export const ORDER_SLIP_TEXT: Record<SlipLanguage, OrderSlipText> = {
     suitCount: 'Number of Suits',
     paymentTitle: 'Payment',
     total: 'Total Amount',
+    discount: 'Discount',
     advancePaid: 'Advance Paid',
     remaining: 'Remaining',
     statuses: { pending: 'Pending', in_progress: 'In Progress', completed: 'Completed', delivered: 'Delivered' },
@@ -57,6 +59,7 @@ export const ORDER_SLIP_TEXT: Record<SlipLanguage, OrderSlipText> = {
     suitCount: 'سوٹوں کی تعداد',
     paymentTitle: 'ادائیگی',
     total: 'کل رقم',
+    discount: 'رعایت',
     advancePaid: 'ایڈوانس',
     remaining: 'باقی رقم',
     statuses: { pending: 'پینڈنگ', in_progress: 'سلائی جاری', completed: 'تیار ہے', delivered: 'ڈیلیور ہو گیا' },
@@ -64,8 +67,9 @@ export const ORDER_SLIP_TEXT: Record<SlipLanguage, OrderSlipText> = {
 };
 
 /** Amount still to pay (never below zero). */
-export const orderRemaining = (order: Pick<IOrder, 'price' | 'advancePaid'>) =>
-  Math.max(0, Number(order.price ?? 0) - Number(order.advancePaid ?? 0));
+/** What the customer still owes: price − discount − advance (never below 0). */
+export const orderRemaining = (order: Pick<IOrder, 'price' | 'advancePaid' | 'discount'>) =>
+  Math.max(0, Number(order.price ?? 0) - Number(order.discount ?? 0) - Number(order.advancePaid ?? 0));
 
 /**
  * The order slip: order number, status, customer, dates, suits, total,
@@ -82,7 +86,7 @@ export function buildOrderSlip(order: IOrder, shopName: string, language: SlipLa
     sections: [
       {
         cells: [
-          [L.orderNumber, show(order.orderNumber)],
+          [L.orderNumber, formatOrderNumber(order.orderNumber)],
           [L.status, L.statuses[order.status] ?? show(order.status)],
           [L.customerName, show(order.customerName)],
           [L.phone, show(displayPhone(order.customerPhone))],
@@ -100,11 +104,13 @@ export function buildOrderSlip(order: IOrder, shopName: string, language: SlipLa
         title: L.paymentTitle,
         cells: [
           [L.total, formatMoney(order.price)],
+          // Shown only when given, so slips without a discount stay as before.
+          ...(Number(order.discount) > 0 ? [[L.discount, formatMoney(order.discount)] as [string, string]] : []),
           [L.advancePaid, formatMoney(order.advancePaid)],
           [L.remaining, formatMoney(orderRemaining(order))],
         ],
       },
     ],
-    fileName: slipFileName([order.customerName, order.orderNumber], 'Order', language),
+    fileName: slipFileName([order.customerName, order.orderNumber ? `Order ${order.orderNumber}` : ''], 'Order', language),
   };
 }

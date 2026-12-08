@@ -15,6 +15,7 @@ const addMeasurementFor = (customerId: string) =>
 
 export default function CustomersScreen() {
   const { t } = useTranslation('customers');
+  const { t: tCommon } = useTranslation('common');
   const exportJob = useExportJob('customers');
 
   const loadCustomers = async (search: string, _filter: string, page: number, pageSize: number) => {
@@ -34,6 +35,7 @@ export default function CustomersScreen() {
       entity="customers"
       showBack={false}
       onExport={exportJob}
+      exportRangeHint={tCommon('exportRange.by.customers')}
       canRefresh
       loadRows={loadCustomers}
       titleKey="name"

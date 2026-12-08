@@ -3,11 +3,11 @@
   "money": {
     "title": "رقم",
     "total": "آرڈرز کی کل رقم",
-    "totalHint": "تمام آرڈرز",
+    "totalHint": "تمام آرڈرز، رعایت کے بعد",
     "collected": "وصول ہو گئی",
     "collectedHint": "ایڈوانس ملا",
     "toCollect": "ابھی لینی ہے",
-    "toCollectHint": "قیمت میں سے ایڈوانس نکال کر"
+    "toCollectHint": "قیمت میں سے رعایت اور ایڈوانس نکال کر"
   },
   "charts": {
     "monthly": "ہر مہینے کے آرڈرز",

@@ -37,7 +37,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSnackbar } from '@/providers/SnackbarProvider';
 import { EXPORT_FILE_NAME_MAX, exportBaseName, isValidExportFileName } from '@/utils/exportFileName';
-import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, toInputDate } from '@/utils/format';
+import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, formatOrderNumber, toInputDate, todayInput } from '@/utils/format';
 import { normalizePhone } from '@/utils/account';
 
 type CollectionRow = Record<string, unknown>;
@@ -60,14 +60,30 @@ export type FormField = {
   helper?: string;
   /** `select`: always show the search box (lists that grow, like customers), with this placeholder. */
   searchPlaceholder?: string;
+  /**
+   * `select` whose options come from the server (customers, measurements): searched
+   * on the server as you type and loaded a page at a time as you scroll, so a shop
+   * with many records never loads them all. `null` means the request failed.
+   */
+  loadOptions?: (
+    search: string,
+    page: number,
+    values: Record<string, string | boolean>,
+  ) => Promise<{ options: SelectOption[]; total: number } | null>;
+  /** With `loadOptions`: the label of a chosen value that isn't loaded yet (editing, or a link). */
+  resolveOption?: (value: string) => Promise<SelectOption | null>;
+  /** Fields emptied when this one changes (e.g. the measurement when the customer changes). */
+  clears?: string[];
 };
+
+export type SelectOption = { label: string; value: string; description?: string };
 
 export type TableColumn = {
   key: string;
   label: string;
   /** Kept for compatibility with older call sites; cards size themselves. */
   width?: number;
-  format?: 'date' | 'datetime' | 'money';
+  format?: 'date' | 'datetime' | 'money' | 'orderNumber';
   /** Hide from the card body (still shown in the details view). */
   hideInCard?: boolean;
 };
@@ -133,7 +149,12 @@ type Props = {
    * Server-side export (creates an export job). When set, Export asks for an
    * optional file name instead of sharing a CSV of the visible rows.
    */
-  onExport?: (fileName?: string) => Promise<{ success: boolean; message: string }>;
+  onExport?: (
+    fileName?: string,
+    range?: { dateFrom?: string; dateTo?: string },
+  ) => Promise<{ success: boolean; message: string }>;
+  /** Which date the export's From / To uses, e.g. "By order date". */
+  exportRangeHint?: string;
   /** Show a refresh button. */
   canRefresh?: boolean;
   /** Extra buttons rendered next to Export / Add. */
@@ -187,6 +208,7 @@ export function CollectionTableScreen({
   saveRowRemote,
   deleteRowRemote,
   onExport,
+  exportRangeHint,
   canRefresh = false,
   headerActions,
   filters,
@@ -244,6 +266,10 @@ export function CollectionTableScreen({
   const [exportFileName, setExportFileName] = useState('');
   const exportFileNameInvalid = !isValidExportFileName(exportFileName);
   const [exporting, setExporting] = useState(false);
+  // Optional export date range (YYYY-MM-DD, both included); empty = no limit.
+  const [exportFrom, setExportFrom] = useState('');
+  const [exportTo, setExportTo] = useState('');
+  const exportRangeInvalid = Boolean(exportFrom && exportTo && exportTo < exportFrom);
 
   const numColumns = width >= 1100 ? 3 : width >= 720 ? 2 : 1;
   const cardTitleKey = titleKey ?? columns[0]?.key;
@@ -309,6 +335,12 @@ export function CollectionTableScreen({
   const filteredRows = rows;
 
   const hasMore = rows.length < total;
+
+  // Next page as the list nears its end; the Load more button stays as a fallback.
+  const loadNextPage = useCallback(() => {
+    if (!hasMore || loading || loadingMore || loadError) return;
+    void fetchPage(page + 1);
+  }, [fetchPage, hasMore, loadError, loading, loadingMore, page]);
 
   const openCreate = useCallback(
     (prefill: Record<string, string> = {}) => {
@@ -501,10 +533,13 @@ export function CollectionTableScreen({
   };
 
   const confirmServerExport = async () => {
-    if (!onExport || exportFileNameInvalid) return;
+    if (!onExport || exportFileNameInvalid || exportRangeInvalid) return;
     setExporting(true);
     try {
-      const response = await onExport(exportBaseName(exportFileName) || undefined);
+      const response = await onExport(exportBaseName(exportFileName) || undefined, {
+        dateFrom: exportFrom || undefined,
+        dateTo: exportTo || undefined,
+      });
       if (!response.success) {
         showError(response.message || t('UnableToExport', { title }));
         return;
@@ -512,6 +547,8 @@ export function CollectionTableScreen({
       showSuccess(response.message);
       setExportDialogVisible(false);
       setExportFileName('');
+      setExportFrom('');
+      setExportTo('');
     } catch {
       showError(t('UnableToExport', { title }));
     } finally {
@@ -544,6 +581,7 @@ export function CollectionTableScreen({
     if (column?.format === 'date' || field?.type === 'date') return formatDisplayDate(value);
     if (column?.format === 'datetime') return formatDisplayDateTime(value);
     if (column?.format === 'money') return formatMoney(value);
+    if (column?.format === 'orderNumber') return formatOrderNumber(value);
     if (field?.type === 'select' && field.options) {
       const option = field.options.find((candidate) => candidate.value === value);
       if (option) return option.label;
@@ -789,6 +827,8 @@ export function CollectionTableScreen({
         numColumns={numColumns}
         keyExtractor={(row, index) => String(row._id ?? index)}
         renderItem={renderCard}
+        onEndReached={loadNextPage}
+        onEndReachedThreshold={0.5}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
@@ -828,10 +868,18 @@ export function CollectionTableScreen({
                     key={field.key}
                     field={field.getOptions ? { ...field, options: field.getOptions(formValues) } : field}
                     value={formValues[field.key] ?? ''}
+                    formValues={formValues}
                     onOpenDate={datePicker.open}
                     onChange={(value) => {
                       setFormError(null);
-                      setFormValues((current) => ({ ...current, [field.key]: value }));
+                      setFormValues((current) => {
+                        const next = { ...current, [field.key]: value };
+                        // A changed customer can't keep the old customer's measurement.
+                        if (field.clears && value !== current[field.key]) {
+                          for (const key of field.clears) next[key] = '';
+                        }
+                        return next;
+                      });
                     }}
                   />
                 ))}
@@ -856,8 +904,6 @@ export function CollectionTableScreen({
           </View>
         ) : null}
 
-        {datePicker.element}
-
         <Dialog visible={exportDialogVisible} onDismiss={() => !exporting && setExportDialogVisible(false)}>
           <Dialog.Title>{t('exportDialog.title', { title })}</Dialog.Title>
           <Dialog.Content style={styles.dialogContent}>
@@ -875,6 +921,54 @@ export function CollectionTableScreen({
             <HelperText type={exportFileNameInvalid ? 'error' : 'info'} visible>
               {exportFileNameInvalid ? t('exportDialog.invalidFileName') : t('exportDialog.fileNameHint')}
             </HelperText>
+            <View style={styles.exportRange}>
+              <Text variant="titleSmall">{t('exportRange.title')}</Text>
+              {exportRangeHint ? (
+                <Text variant="bodySmall" style={{ color: colors.textSecondary }}>{exportRangeHint}</Text>
+              ) : null}
+              <View style={styles.chipRow}>
+                {exportRangePresets().map((preset) => {
+                  const selected = exportFrom === preset.from && exportTo === preset.to;
+                  return (
+                    <Chip
+                      key={preset.key}
+                      compact
+                      selected={selected}
+                      showSelectedOverlay
+                      onPress={() => {
+                        setExportFrom(preset.from);
+                        setExportTo(preset.to);
+                      }}
+                    >
+                      {t(`exportRange.${preset.key}`)}
+                    </Chip>
+                  );
+                })}
+              </View>
+              <View style={styles.exportDates}>
+                <View style={styles.flex}>
+                  <DateField
+                    label={t('exportRange.from')}
+                    value={exportFrom}
+                    displayValue={formatDisplayDate(exportFrom)}
+                    placeholder={t('exportRange.any')}
+                    onPress={() => datePicker.open(exportFrom || todayInput(), setExportFrom)}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <DateField
+                    label={t('exportRange.to')}
+                    value={exportTo}
+                    displayValue={formatDisplayDate(exportTo)}
+                    placeholder={t('exportRange.any')}
+                    onPress={() => datePicker.open(exportTo || todayInput(), setExportTo)}
+                  />
+                </View>
+              </View>
+              {exportRangeInvalid ? (
+                <HelperText type="error" visible>{t('exportRange.invalid')}</HelperText>
+              ) : null}
+            </View>
           </Dialog.Content>
           <Dialog.Actions>
             <Button onPress={() => setExportDialogVisible(false)} disabled={exporting}>{t('cancel')}</Button>
@@ -882,12 +976,15 @@ export function CollectionTableScreen({
               mode="contained"
               onPress={() => void confirmServerExport()}
               loading={exporting}
-              disabled={exporting || exportFileNameInvalid}
+              disabled={exporting || exportFileNameInvalid || exportRangeInvalid}
             >
               {t('Export')}
             </Button>
           </Dialog.Actions>
         </Dialog>
+
+        {/* After the export dialog, so its calendar opens on top of it. */}
+        {datePicker.element}
 
         {viewingRow ? (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -948,16 +1045,31 @@ export function CollectionTableScreen({
   );
 }
 
+/** Quick export ranges: all dates, this month (to today), last month. */
+function exportRangePresets() {
+  const now = new Date();
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+  return [
+    { key: 'all', from: '', to: '' },
+    { key: 'thisMonth', from: toInputDate(thisMonth), to: todayInput() },
+    { key: 'lastMonth', from: toInputDate(lastMonthStart), to: toInputDate(lastMonthEnd) },
+  ] as const;
+}
+
 function FormFieldInput({
   field,
   value,
   onChange,
   onOpenDate,
+  formValues,
 }: {
   field: FormField;
   value: string | boolean;
   onChange: (value: string | boolean) => void;
   onOpenDate?: (value: string, onPick: (picked: string) => void) => void;
+  formValues?: Record<string, string | boolean>;
 }) {
   const { t } = useTranslation('common');
   const colors = useTheme();
@@ -978,7 +1090,7 @@ function FormFieldInput({
   }
 
   if (field.type === 'select') {
-    return <SelectField field={field} label={label} value={String(value ?? '')} onChange={onChange} />;
+    return <SelectField field={field} label={label} value={String(value ?? '')} onChange={onChange} formValues={formValues ?? {}} />;
   }
 
   if (field.type === 'date') {
@@ -1049,23 +1161,44 @@ function SelectField({
   label,
   value,
   onChange,
+  formValues,
 }: {
   field: FormField;
   label: string;
   value: string;
   onChange: (value: string) => void;
+  formValues: Record<string, string | boolean>;
 }) {
   const { t } = useTranslation('common');
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const options = useMemo(() => field.options ?? [], [field.options]);
-  const selected = options.find((option) => option.value === value);
-  const searchable = Boolean(field.searchPlaceholder) || options.length > 6;
+  const remote = Boolean(field.loadOptions);
+  const remoteList = useRemoteOptions(field, open, query, formValues);
+  // The chosen option, remembered so its label shows even when it isn't in the loaded page.
+  const [known, setKnown] = useState<SelectOption | null>(null);
+  const options = useMemo(() => (remote ? remoteList.items : field.options ?? []), [field.options, remote, remoteList.items]);
+  const selected = options.find((option) => option.value === value) ?? (known?.value === value ? known : undefined);
+  const searchable = remote || Boolean(field.searchPlaceholder) || options.length > 6;
+
+  // A value set from outside (editing a saved record, or a link): fetch its label once.
+  const resolveOption = field.resolveOption;
+  useEffect(() => {
+    if (!value || selected || !resolveOption) return;
+    let active = true;
+    void resolveOption(value).then((option) => {
+      if (active && option) setKnown(option);
+    });
+    return () => {
+      active = false;
+    };
+  }, [resolveOption, selected, value]);
+
   const visibleOptions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return options;
+    // Server-loaded options are already searched on the server.
+    if (!q || remote) return options;
     // Phone numbers match however they are typed: 0300…, 300…, 92300… or with spaces.
     const qDigits = q.replace(/[\s\-+()]/g, '');
     const phoneQuery = /^\d{3,}$/.test(qDigits) ? (qDigits.startsWith('0') ? `92${qDigits.slice(1)}` : qDigits) : null;
@@ -1075,7 +1208,7 @@ function SelectField({
       const phone = normalizePhone(option.description) ?? option.description.replace(/\D/g, '');
       return phone.includes(phoneQuery);
     });
-  }, [options, query]);
+  }, [options, query, remote]);
 
   useEffect(() => {
     if (!open) return;
@@ -1088,7 +1221,15 @@ function SelectField({
 
   return (
     <View style={styles.fieldBlock}>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={field.label}>
+      <Pressable
+        onPress={() => {
+          // Fresh list on every open, never the previous search or customer's options.
+          remoteList.reset();
+          setOpen(true);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={field.label}
+      >
         <View pointerEvents="none">
           <TextInput
             mode="outlined"
@@ -1123,15 +1264,23 @@ function SelectField({
               keyExtractor={(option) => option.value || 'none'}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.four }}
+              onEndReached={remote ? remoteList.loadMore : undefined}
+              onEndReachedThreshold={0.5}
               ListEmptyComponent={
-                <Text variant="bodyLarge" style={[styles.emptyPicker, { color: colors.textSecondary }]}>{t('noMatches')}</Text>
+                remote && remoteList.loading ? undefined : (
+                  <Text variant="bodyLarge" style={[styles.emptyPicker, { color: colors.textSecondary }]}>
+                    {remote && remoteList.failed ? t('unableToLoad', { title: field.label }) : t('noMatches')}
+                  </Text>
+                )
               }
+              ListFooterComponent={remote && remoteList.loading ? <ActivityIndicator style={styles.pickerLoading} /> : undefined}
               renderItem={({ item: option }) => {
                 const active = option.value === value;
                 return (
                   <Pressable
                     onPress={() => {
                       onChange(option.value);
+                      setKnown(option.value ? option : null);
                       setOpen(false);
                       setQuery('');
                     }}
@@ -1160,6 +1309,71 @@ function SelectField({
       ) : null}
     </View>
   );
+}
+
+/**
+ * Server-loaded picker options: the first page when the picker opens, a new search
+ * (after a short pause in typing) when the text changes, and the next page on scroll.
+ */
+function useRemoteOptions(
+  field: FormField,
+  open: boolean,
+  query: string,
+  formValues: Record<string, string | boolean>,
+) {
+  const [items, setItems] = useState<SelectOption[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const requestId = useRef(0);
+  const valuesRef = useRef(formValues);
+  useEffect(() => {
+    valuesRef.current = formValues;
+  }, [formValues]);
+  const loader = field.loadOptions;
+
+  const load = useCallback(
+    async (nextPage: number, search: string) => {
+      if (!loader) return;
+      const id = ++requestId.current;
+      setLoading(true);
+      setFailed(false);
+      const result = await loader(search.trim(), nextPage, valuesRef.current).catch(() => null);
+      if (id !== requestId.current) return;
+      setLoading(false);
+      if (!result) {
+        setFailed(true);
+        return;
+      }
+      setItems((current) => (nextPage === 0 ? result.options : [...current, ...result.options]));
+      setTotal(result.total);
+      setPage(nextPage);
+    },
+    [loader],
+  );
+
+  useEffect(() => {
+    if (!open || !loader) return;
+    const timer = setTimeout(() => void load(0, query), query ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, loader, open, query]);
+
+  const loadMore = useCallback(() => {
+    if (loading || failed || items.length >= total) return;
+    void load(page + 1, query);
+  }, [failed, items.length, load, loading, page, query, total]);
+
+  const reset = useCallback(() => {
+    requestId.current += 1;
+    setItems([]);
+    setTotal(0);
+    setPage(0);
+    setFailed(false);
+    setLoading(Boolean(loader));
+  }, [loader]);
+
+  return { items, loading, failed, loadMore, reset };
 }
 
 function csvValue(value: unknown) {
@@ -1264,8 +1478,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   optionRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderBottomWidth: StyleSheet.hairlineWidth },
+  pickerLoading: { paddingVertical: Spacing.four },
   emptyPicker: { textAlign: 'center', padding: Spacing.five },
   dialogContent: { gap: Spacing.three },
+  exportRange: { gap: Spacing.two },
+  exportDates: { flexDirection: 'row', gap: Spacing.two },
   detailFields: { padding: Spacing.three, paddingBottom: Spacing.five },
   detailCard: { borderWidth: 1, borderRadius: 16, paddingHorizontal: Spacing.three },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingVertical: Spacing.two },

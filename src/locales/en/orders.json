@@ -26,6 +26,7 @@
     "customerName": "Customer Name",
     "customerPhone": "Customer Phone",
     "price": "Price",
+    "discount": "Discount",
     "advancePaid": "Advance Paid",
     "status": "Status",
     "orderDate": "Order Date",
@@ -51,6 +52,7 @@
       "orderNumber": "Order Number",
       "status": "Status",
       "price": "Price",
+      "discount": "Discount",
       "advancePaid": "Advance Paid",
       "orderDate": "Order Date",
       "dueDate": "Due Date",
@@ -67,6 +69,7 @@
     },
     "measurementHint": "Choose the customer first to see their measurements",
     "priceHint": "Total stitching charge (Rs)",
+    "discountHint": "Optional. From 0 up to the price.",
     "suitCountHint": "Optional. 1 if left empty."
   },
   "section": {
@@ -119,7 +122,9 @@
     "exportJobCreated": "Export job created successfully",
     "exportJobCreateFail": "Failed to create export job",
     "somethingWentWrong": "Something went wrong.",
-    "advanceExceedsPrice": "Advance paid cannot be more than the price"
+    "advanceExceedsPrice": "Advance paid cannot be more than the price after discount",
+    "discountExceedsPrice": "Discount cannot be more than the price",
+    "discountInvalid": "Discount must be 0 or more"
   },
   "singularTitle": "Order"
 }
