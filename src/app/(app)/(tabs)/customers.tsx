@@ -15,6 +15,7 @@ const addMeasurementFor = (customerId: string) =>
 
 export default function CustomersScreen() {
   const { t } = useTranslation('customers');
+  const { t: tCommon } = useTranslation('common');
   const exportJob = useExportJob('customers');
 
   const loadCustomers = async (search: string, _filter: string, page: number, pageSize: number) => {
@@ -34,6 +35,7 @@ export default function CustomersScreen() {
       entity="customers"
       showBack={false}
       onExport={exportJob}
+      exportRangeHint={tCommon('exportRange.by.customers')}
       canRefresh
       loadRows={loadCustomers}
       titleKey="name"
@@ -93,10 +95,10 @@ export default function CustomersScreen() {
         return { success: response.success, message: t(response.message, { defaultValue: response.message }), data: response.data };
       }}
       fields={[
-        { key: 'name', label: t('modal.fields.name'), type: 'text', required: true },
+        { key: 'name', label: t('modal.fields.name'), type: 'text', required: true, maxLength: 120 },
         { key: 'phone', label: t('modal.fields.phone'), type: 'phone', required: true, helper: t('modal.phoneHint') },
-        { key: 'address', label: t('modal.fields.address'), type: 'multiline', required: true },
-        { key: 'email', label: t('modal.fields.emailOptional'), type: 'email' },
+        { key: 'address', label: t('modal.fields.address'), type: 'multiline', required: true, maxLength: 500 },
+        { key: 'email', label: t('modal.fields.emailOptional'), type: 'email', maxLength: 254 },
         { key: 'addMeasurementNext', label: t('modal.fields.addMeasurementNext'), type: 'toggle', defaultValue: true, hideOnEdit: true },
       ]}
       columns={[

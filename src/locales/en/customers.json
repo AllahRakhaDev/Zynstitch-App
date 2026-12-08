@@ -87,6 +87,7 @@
     "measurements": "Measurements",
     "addMeasurement": "Add",
     "noMeasurements": "No measurements yet.",
-    "measurementsFailed": "Could not load measurements."
+    "measurementsFailed": "Could not load measurements.",
+    "showMore": "Show more"
   }
 }

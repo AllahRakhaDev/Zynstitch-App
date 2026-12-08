@@ -9,8 +9,8 @@ export function useExportJob(entity: ExportEntity, filters?: Record<string, stri
   const { t } = useTranslation('jobs');
 
   return useCallback(
-    async (fileName?: string) => {
-      const response = await createJob({ entity, fileName, filters });
+    async (fileName?: string, range?: { dateFrom?: string; dateTo?: string }) => {
+      const response = await createJob({ entity, fileName, filters, ...range });
       return {
         success: response.success,
         message: t(response.message, { defaultValue: response.message }),

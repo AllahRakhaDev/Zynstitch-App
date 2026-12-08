@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import type { DashboardOrder, DashboardStats } from '@/types/dashboard.types';
 import type { OrderStatus } from '@/types/orders.types';
-import { formatDisplayDate, formatMoney, todayInput, toInputDate } from '@/utils/format';
+import { formatDisplayDate, formatMoney, todayInput, toInputDate, formatOrderNumber } from '@/utils/format';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -79,21 +79,21 @@ export default function DashboardScreen() {
   const monthLabel = (month: string) => months[Number(month.slice(5, 7)) - 1] ?? month;
 
   const summaryItems: { label: string; value: number | undefined; icon: IconName; route: Href }[] = [
-    { label: t('customers'), value: stats?.totals.customers, icon: 'account-group-outline', route: '/customers' },
-    { label: t('orders'), value: stats?.totals.orders, icon: 'package-variant-closed', route: '/orders' },
-    { label: t('measurements'), value: stats?.totals.measurements, icon: 'tape-measure', route: '/measurements' },
+    { label: t('customers'), value: stats?.totals?.customers, icon: 'account-group-outline', route: '/customers' },
+    { label: t('orders'), value: stats?.totals?.orders, icon: 'package-variant-closed', route: '/orders' },
+    { label: t('measurements'), value: stats?.totals?.measurements, icon: 'tape-measure', route: '/measurements' },
   ];
 
   const moneyItems: { label: string; hint: string; value: number | undefined; icon: IconName; color: string }[] = [
-    { label: t('dashboard:money.total'), hint: t('dashboard:money.totalHint'), value: stats?.money.total, icon: 'cash-multiple', color: colors.primary },
-    { label: t('dashboard:money.collected'), hint: t('dashboard:money.collectedHint'), value: stats?.money.collected, icon: 'piggy-bank-outline', color: colors.success },
-    { label: t('dashboard:money.toCollect'), hint: t('dashboard:money.toCollectHint'), value: stats?.money.toCollect, icon: 'wallet-outline', color: colors.warning },
+    { label: t('dashboard:money.total'), hint: t('dashboard:money.totalHint'), value: stats?.money?.total, icon: 'cash-multiple', color: colors.primary },
+    { label: t('dashboard:money.collected'), hint: t('dashboard:money.collectedHint'), value: stats?.money?.collected, icon: 'piggy-bank-outline', color: colors.success },
+    { label: t('dashboard:money.toCollect'), hint: t('dashboard:money.toCollectHint'), value: stats?.money?.toCollect, icon: 'wallet-outline', color: colors.warning },
   ];
 
   const dueChips: { label: string; value: number | undefined; color: string; background: string; icon: IconName }[] = [
-    { label: t('dashboard:due.overdue'), value: stats?.due.overdue, color: colors.error, background: colors.errorContainer, icon: 'alert-circle-outline' },
-    { label: t('dashboard:due.today'), value: stats?.due.today, color: colors.warning, background: colors.warningContainer, icon: 'calendar-today' },
-    { label: t('dashboard:due.next7'), value: stats?.due.next7Days, color: colors.primary, background: colors.backgroundSelected, icon: 'calendar-range' },
+    { label: t('dashboard:due.overdue'), value: stats?.due?.overdue, color: colors.error, background: colors.errorContainer, icon: 'alert-circle-outline' },
+    { label: t('dashboard:due.today'), value: stats?.due?.today, color: colors.warning, background: colors.warningContainer, icon: 'calendar-today' },
+    { label: t('dashboard:due.next7'), value: stats?.due?.next7Days, color: colors.primary, background: colors.backgroundSelected, icon: 'calendar-range' },
   ];
 
   const quickActions: { label: string; icon: IconName; route: Href; tint: string; background: string }[] = [
@@ -124,10 +124,10 @@ export default function DashboardScreen() {
       >
         <View style={styles.flex}>
           <Text variant="titleSmall" numberOfLines={1} style={styles.orderTitle}>
-            {order.customerName || order.orderNumber}
+            {order.customerName || formatOrderNumber(order.orderNumber)}
           </Text>
           <Text variant="bodySmall" numberOfLines={1} style={{ color: overdue ? colors.error : colors.textSecondary }}>
-            {order.orderNumber} · {overdue ? `${t('dashboard:due.overdue')} · ` : ''}
+            {formatOrderNumber(order.orderNumber)} · {overdue ? `${t('dashboard:due.overdue')} · ` : ''}
             {t('dueOn', { date: formatDisplayDate(order.dueDate) })} · {formatMoney(order.price)}
           </Text>
         </View>
@@ -237,7 +237,7 @@ export default function DashboardScreen() {
         ))}
       </View>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-        {stats?.dueSoon.length
+        {stats?.dueSoon?.length
           ? stats.dueSoon.map((order, index) => renderOrderRow(order, index, true))
           : renderEmpty(t('dashboard:due.empty'))}
       </View>
@@ -336,7 +336,7 @@ export default function DashboardScreen() {
         </Pressable>
       </View>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-        {stats?.recent.length
+        {stats?.recent?.length
           ? stats.recent.map((order, index) => renderOrderRow(order, index, false))
           : renderEmpty(t('noOrders'))}
       </View>

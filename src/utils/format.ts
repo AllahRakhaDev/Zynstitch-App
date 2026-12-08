@@ -57,3 +57,8 @@ export function addDaysToInput(days: number): string {
   date.setDate(date.getDate() + days);
   return toInputDate(date);
 }
+
+/** `#1042`, how an order number is shown everywhere (same as the website); "—" when there is none. */
+export function formatOrderNumber(value: unknown): string {
+  return value === undefined || value === null || value === '' ? '—' : `#${value}`;
+}

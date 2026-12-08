@@ -3,11 +3,11 @@
   "money": {
     "title": "Money",
     "total": "Total order value",
-    "totalHint": "All orders",
+    "totalHint": "All orders, after discount",
     "collected": "Collected",
     "collectedHint": "Advance received",
     "toCollect": "Still to collect",
-    "toCollectHint": "Price minus advance"
+    "toCollectHint": "Price minus discount and advance"
   },
   "charts": {
     "monthly": "Orders per month",

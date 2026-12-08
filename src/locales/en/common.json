@@ -128,5 +128,24 @@
     "sheetHint": "Choose WhatsApp, then the customer.",
     "attachHint": "Slip downloaded. Attach it in the customer’s chat with 📎."
   },
-  "searchNameOrPhone": "Search by name or phone"
+  "searchNameOrPhone": "Search by name or phone",
+  "exportRange": {
+    "title": "Date range (optional)",
+    "all": "All dates",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "from": "From",
+    "to": "To",
+    "any": "Any",
+    "invalid": "\"To\" must be on or after \"From\".",
+    "by": {
+      "orders": "By order date. Leave empty to export everything.",
+      "measurements": "By measurement date. Leave empty to export everything.",
+      "customers": "By the date the customer was added. Leave empty to export everything."
+    }
+  },
+  "noConnection": {
+    "title": "No connection",
+    "message": "We couldn't reach the server. Check your internet and try again."
+  }
 }

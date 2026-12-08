@@ -11,6 +11,9 @@ import { useTheme } from '@/hooks/use-theme';
 import type { IMeasurement } from '@/types/measurements.types';
 import { formatDisplayDate } from '@/utils/format';
 
+/** Cards per page. */
+const PAGE_SIZE = 20;
+
 type Props = {
   customerId: string;
   /** Opens the measurement form for this customer. */
@@ -26,26 +29,44 @@ export function CustomerMeasurements({ customerId, onAdd }: Props) {
   const { t } = useTranslation('customers');
   const colors = useTheme();
   const [items, setItems] = useState<IMeasurement[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void fetchAllMeasurements(0, 100, { customerId }).then((response) => {
+    void fetchAllMeasurements(0, PAGE_SIZE, { customerId }).then((response) => {
       if (!active) return;
-      if (response.success && response.data) setItems(response.data.measurements);
-      else setFailed(true);
+      if (response.success && response.data) {
+        setItems(response.data.measurements);
+        setTotal(response.data.total);
+      } else setFailed(true);
     });
     return () => {
       active = false;
     };
   }, [customerId]);
 
+  // A few at a time, so a customer with many measurements never loads them all.
+  const showMore = async () => {
+    setLoadingMore(true);
+    const response = await fetchAllMeasurements(page + 1, PAGE_SIZE, { customerId });
+    setLoadingMore(false);
+    if (response.success && response.data) {
+      const more = response.data.measurements;
+      setItems((current) => [...(current ?? []), ...more]);
+      setTotal(response.data.total);
+      setPage(page + 1);
+    }
+  };
+
   return (
     <View style={styles.block}>
       <View style={styles.header}>
         <Text variant="titleMedium" style={styles.title}>
           {t('details.measurements')}
-          {items?.length ? ` (${items.length})` : ''}
+          {total ? ` (${total})` : ''}
         </Text>
         <Button compact icon="plus" onPress={onAdd}>
           {t('details.addMeasurement')}
@@ -84,6 +105,11 @@ export function CustomerMeasurements({ customerId, onAdd }: Props) {
           </Pressable>
         ))}
       </View>
+      {items && items.length < total ? (
+        <Button mode="outlined" onPress={() => void showMore()} loading={loadingMore} disabled={loadingMore}>
+          {t('details.showMore')}
+        </Button>
+      ) : null}
     </View>
   );
 }

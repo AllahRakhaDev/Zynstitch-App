@@ -42,6 +42,15 @@ export async function saveCustomer(
   }
 }
 
+export async function fetchCustomerById(id: string): Promise<CustomerResponse<ICustomer>> {
+  try {
+    const { data } = await apiClient.get<CustomerResponse<ICustomer>>(endpoints.customers.detail(id));
+    return data;
+  } catch (error) {
+    return { success: false, data: null, message: getErrorMessage(error, 'serviceMessages.fetchFail') };
+  }
+}
+
 export async function deleteCustomer(id: string): Promise<CustomerResponse<null>> {
   try {
     const { data } = await apiClient.delete<CustomerResponse<null>>(

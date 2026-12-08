@@ -5,9 +5,8 @@ import { deleteMeasurement, fetchAllMeasurements, fetchMeasurementById, saveMeas
 import { CollectionTableScreen } from '@/components/shared/CollectionTableScreen';
 import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
 import { useExportJob } from '@/hooks/use-export-job';
-import { useLookupData } from '@/hooks/use-lookup-data';
 import type { IMeasurement } from '@/types/measurements.types';
-import { formatPhone } from '@/utils/account';
+import { loadCustomerOptions, resolveCustomerOption } from '@/utils/pickerOptions';
 import { todayInput } from '@/utils/format';
 import { buildMeasurementSlip } from '@/utils/measurementSlip';
 
@@ -26,9 +25,9 @@ const SIZE_FIELDS = [
 
 export default function MeasurementsScreen() {
   const { t } = useTranslation('measurements');
+  const { t: tCommon } = useTranslation('common');
   const { t: tc } = useTranslation('common');
   const exportJob = useExportJob('measurements');
-  const { customers } = useLookupData();
   // `?new=1&customerId=…&from=customers`: opened right after adding a customer; go back there after saving.
   const { from } = useLocalSearchParams<{ from?: string }>();
 
@@ -48,6 +47,7 @@ export default function MeasurementsScreen() {
       singularTitle={t('singularTitle')}
       entity="measurements"
       onExport={exportJob}
+      exportRangeHint={tCommon('exportRange.by.measurements')}
       titleKey="customerName"
       subtitleKey="measurementName"
       renderExtraActions={(row) => (
@@ -100,12 +100,13 @@ export default function MeasurementsScreen() {
           label: t('form.customer'),
           type: 'select',
           required: true,
-          options: customers.map((c) => ({ label: c.name, value: c._id ?? '', description: formatPhone(c.phone) })),
+          loadOptions: loadCustomerOptions,
+          resolveOption: resolveCustomerOption,
           searchPlaceholder: tc('searchNameOrPhone'),
         },
-        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint') },
+        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint'), maxLength: 120 },
         { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: todayInput() },
-        ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const })),
+        ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const, maxLength: 20 })),
         {
           key: 'collarStyle',
           label: t('form.fields.collarStyle'),
@@ -139,7 +140,7 @@ export default function MeasurementsScreen() {
         { key: 'hasChestPocket', label: t('form.fields.hasChestPocket'), type: 'toggle' },
         { key: 'hasSidePockets', label: t('form.fields.hasSidePockets'), type: 'toggle' },
         { key: 'hasShalwarPocket', label: t('form.fields.hasShalwarPocket'), type: 'toggle' },
-        { key: 'notes', label: t('form.notes'), type: 'multiline' },
+        { key: 'notes', label: t('form.notes'), type: 'multiline', maxLength: 1000 },
       ]}
       columns={[
         { key: 'customerName', label: t('table.customerName') },
@@ -150,14 +151,12 @@ export default function MeasurementsScreen() {
         { key: 'chest', label: t('form.fields.chest') },
         { key: 'notes', label: t('table.notes'), hideInCard: true },
       ]}
-      prepareRow={(values) => {
-        const customer = customers.find((item) => item._id === values.customerId);
-        return {
-          ...values,
-          customerName: values.customerName ?? customer?.name ?? '',
-          customerPhone: values.customerPhone ?? customer?.phone ?? '',
-        };
-      }}
+      prepareRow={(values) => ({
+        // Saved measurements come back from the server with the customer's name and phone.
+        ...values,
+        customerName: values.customerName ?? '',
+        customerPhone: values.customerPhone ?? '',
+      })}
     />
   );
 }

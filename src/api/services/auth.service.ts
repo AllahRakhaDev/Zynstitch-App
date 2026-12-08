@@ -58,9 +58,16 @@ export async function fetchCurrentUser(): Promise<ServiceResponse<IUserProfile>>
     const { data } = await apiClient.get<ServiceResponse<IUserProfile>>(endpoints.auth.me);
     return data;
   } catch (error) {
+    // No answer at all (no internet, or the server can't be reached): not a sign-out.
+    if (isAxiosError(error) && !error.response) {
+      return { success: false, message: 'common:noConnection.message', data: null, code: OFFLINE_CODE };
+    }
     return failure(error, 'Failed to fetch session');
   }
 }
+
+/** `code` of a session check that got no answer from the server. */
+export const OFFLINE_CODE = 'OFFLINE';
 
 /**
  * Changes the owner's PIN. On success the backend returns the updated user

@@ -79,8 +79,24 @@ export async function uploadProfileImage(
   if (!contentType) {
     return { success: false, data: null, message: 'profile.invalidImageType' };
   }
-  const fileSize = asset.fileSize ?? asset.file?.size;
-  if (fileSize && fileSize > PROFILE_PHOTO_MAX_BYTES) {
+  // The exact bytes that will be uploaded (after any resize): the backend signs this size
+  // into the upload link, so storage refuses anything bigger or different.
+  let body: Blob | null = null;
+  let fileSize: number | null = null;
+  try {
+    if (Platform.OS === 'web') {
+      body = asset.file ?? (await (await fetch(asset.uri)).blob());
+      fileSize = body.size;
+    } else {
+      fileSize = new File(asset.uri).size;
+    }
+  } catch {
+    fileSize = null;
+  }
+  if (!fileSize || fileSize <= 0) {
+    return { success: false, data: null, message: 'profile.imageUploadFailed' };
+  }
+  if (fileSize > PROFILE_PHOTO_MAX_BYTES) {
     return { success: false, data: null, message: 'profile.imageTooLarge' };
   }
 
@@ -94,8 +110,7 @@ export async function uploadProfileImage(
     const { uploadUrl, key } = data.data;
 
     let status: number;
-    if (Platform.OS === 'web') {
-      const body = asset.file ?? (await (await fetch(asset.uri)).blob());
+    if (Platform.OS === 'web' && body) {
       const response = await fetch(uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': contentType },

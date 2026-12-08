@@ -3,12 +3,13 @@ import type { OrderStatus } from '@/types/orders.types';
 /** An order row on the dashboard (lists "due soon" and "recent"). */
 export interface DashboardOrder {
   _id: string;
-  orderNumber: string;
+  orderNumber: number;
   customerName: string;
   customerPhone: string;
   status: OrderStatus;
   price: number;
   advancePaid: number;
+  discount?: number;
   orderDate: string;
   dueDate: string;
 }
