@@ -14,6 +14,7 @@ import {
   fetchCurrentUser,
   login as loginRequest,
   logout as logoutRequest,
+  OFFLINE_CODE,
 } from '@/api';
 import type { AccessDeniedCode, IUserProfile, LoginFormValues } from '@/types/users.types';
 import { ACCESS_DENIED_MESSAGES, isAccessDeniedCode } from '@/utils/account';
@@ -36,6 +37,10 @@ type AuthContextValue = {
   ) => Promise<{ success: boolean; message: string; code?: string; mustChangePin?: boolean }>;
   signOut: () => Promise<void>;
   updateUser: (profile: IUserProfile) => void;
+  /** True when the start-up session check couldn't reach the server (shown as "No connection"). */
+  offline: boolean;
+  /** Checks the session again (the "Retry" button on the no-connection screen). */
+  retrySession: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -52,6 +57,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<IUserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [signOutReason, setSignOutReason] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [sessionCheck, setSessionCheck] = useState(0);
 
   const clearSession = useCallback(() => {
     clearNativeAccessToken();
@@ -76,7 +83,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     configureApiClient({
-      onUnauthorized: clearSession,
+      // The backend no longer accepts this session: sign out and say why on the login screen.
+      onUnauthorized: () => {
+        setSignOutReason('login.messages.sessionEnded');
+        clearSession();
+      },
       onAccessDenied: handleAccessDenied,
       onPinChangeRequired: handlePinChangeRequired,
     });
@@ -88,8 +99,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     (async () => {
       const response = await fetchCurrentUser();
       if (cancelled) return;
+      setOffline(response.code === OFFLINE_CODE);
       if (response.success && response.data) {
         setUser(response.data);
+      } else if (response.code === OFFLINE_CODE) {
+        // No connection: keep the saved session; the app shows "No connection – Retry".
+        setUser(null);
       } else {
         // A 403 access code also reaches handleAccessDenied through the API client;
         // setting the reason here too keeps start-up correct on its own.
@@ -105,6 +120,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => {
       cancelled = true;
     };
+  }, [sessionCheck]);
+
+  const retrySession = useCallback(() => {
+    setIsLoading(true);
+    setSessionCheck((count) => count + 1);
   }, []);
 
   const signIn = useCallback(async (values: LoginFormValues) => {
@@ -145,8 +165,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signIn,
       signOut,
       updateUser,
+      offline,
+      retrySession,
     }),
-    [user, isLoading, signOutReason, signIn, signOut, updateUser],
+    [user, isLoading, signOutReason, signIn, signOut, updateUser, offline, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

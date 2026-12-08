@@ -161,7 +161,7 @@ export default function OrdersScreen() {
         },
         { key: 'orderDate', label: t('modal.fields.orderDate'), type: 'date', required: true, defaultValue: todayInput() },
         { key: 'dueDate', label: t('modal.fields.dueDate'), type: 'date', required: true, defaultValue: addDaysToInput(7) },
-        { key: 'notes', label: t('modal.fields.notes'), type: 'multiline' },
+        { key: 'notes', label: t('modal.fields.notes'), type: 'multiline', maxLength: 500 },
       ]}
       columns={[
         { key: 'customerName', label: t('table.customerName') },

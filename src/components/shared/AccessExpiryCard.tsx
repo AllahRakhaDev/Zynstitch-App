@@ -22,7 +22,8 @@ type Props = {
 export function AccessExpiryCard({ access, style }: Props) {
   const { t } = useTranslation('users');
   const colors = useTheme();
-  if (!access) return null;
+  // Nothing to show when the server didn't send a usable expiry (never crash the dashboard).
+  if (!access || typeof access.daysLeft !== 'number' || !Number.isFinite(access.daysLeft)) return null;
 
   const date = formatAccessDay(access.validUntilDay);
   const { daysLeft } = access;

@@ -94,7 +94,10 @@ export default function LoginScreen() {
           value={formik.values.pin}
           onChangeText={formik.handleChange('pin')}
           onBlur={formik.handleBlur('pin')}
-          onSubmitEditing={() => formik.handleSubmit()}
+          onSubmitEditing={() => {
+            // Enter while a sign-in is already running doesn't send a second one.
+            if (!formik.isSubmitting) formik.handleSubmit();
+          }}
           error={formik.touched.pin && Boolean(formik.errors.pin)}
         />
         <HelperText type="error" visible={Boolean(formik.touched.pin && formik.errors.pin)}>

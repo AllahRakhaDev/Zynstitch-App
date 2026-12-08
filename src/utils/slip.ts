@@ -47,17 +47,36 @@ export function displayPhone(value: unknown) {
   return String(value ?? '');
 }
 
-/** `28 Nov 2026` / `28 نومبر 2026`. */
+/**
+ * The Pakistan calendar day of a stored date, whatever the device's time zone:
+ * `YYYY-MM-DD` is already a day; a timestamp is shifted to UTC+5 (Pakistan has
+ * no daylight saving). A phone set to another zone used to show the day before.
+ */
+function pakistanDay(value: unknown): { year: number; month: number; day: number } | null {
+  const text = String(value);
+  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (plain) return { year: Number(plain[1]), month: Number(plain[2]) - 1, day: Number(plain[3]) };
+  const time = value instanceof Date ? value.getTime() : new Date(text).getTime();
+  if (Number.isNaN(time)) return null;
+  const pk = new Date(time + 5 * 60 * 60 * 1000);
+  return { year: pk.getUTCFullYear(), month: pk.getUTCMonth(), day: pk.getUTCDate() };
+}
+
+/** `28 Nov 2026` / `28 نومبر 2026`, the Pakistan day (same as the website). */
 export function formatSlipDate(value: unknown, language: SlipLanguage) {
   if (!value) return '-';
-  const date = new Date(String(value));
-  if (Number.isNaN(date.getTime())) return String(value);
-  return `${String(date.getDate()).padStart(2, '0')} ${SLIP_MONTHS[language][date.getMonth()]} ${date.getFullYear()}`;
+  const day = pakistanDay(value);
+  if (!day) return String(value);
+  return `${String(day.day).padStart(2, '0')} ${SLIP_MONTHS[language][day.month]} ${day.year}`;
 }
 
 /** A file name safe on every phone and in WhatsApp: `Ali Khan - Shalwar Kameez.jpg` / `… (Urdu).jpg`. */
 export function slipFileName(parts: (string | undefined)[], fallback: string, language: SlipLanguage) {
-  const clean = (value?: string) => String(value ?? '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // No characters phones or WhatsApp reject; each part at most 40 characters (then "…"). Same as the website.
+  const clean = (value?: string) => {
+    const text = String(value ?? '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text;
+  };
   const name = parts.map(clean).filter(Boolean).join(' - ') || fallback;
   return `${name}${language === 'ur' ? ' (Urdu)' : ''}.jpg`;
 }

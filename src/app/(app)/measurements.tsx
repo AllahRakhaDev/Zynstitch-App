@@ -104,9 +104,9 @@ export default function MeasurementsScreen() {
           resolveOption: resolveCustomerOption,
           searchPlaceholder: tc('searchNameOrPhone'),
         },
-        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint') },
+        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint'), maxLength: 120 },
         { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: todayInput() },
-        ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const })),
+        ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const, maxLength: 20 })),
         {
           key: 'collarStyle',
           label: t('form.fields.collarStyle'),
@@ -140,7 +140,7 @@ export default function MeasurementsScreen() {
         { key: 'hasChestPocket', label: t('form.fields.hasChestPocket'), type: 'toggle' },
         { key: 'hasSidePockets', label: t('form.fields.hasSidePockets'), type: 'toggle' },
         { key: 'hasShalwarPocket', label: t('form.fields.hasShalwarPocket'), type: 'toggle' },
-        { key: 'notes', label: t('form.notes'), type: 'multiline' },
+        { key: 'notes', label: t('form.notes'), type: 'multiline', maxLength: 1000 },
       ]}
       columns={[
         { key: 'customerName', label: t('table.customerName') },

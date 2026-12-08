@@ -143,5 +143,9 @@
       "measurements": "By measurement date. Leave empty to export everything.",
       "customers": "By the date the customer was added. Leave empty to export everything."
     }
+  },
+  "noConnection": {
+    "title": "No connection",
+    "message": "We couldn't reach the server. Check your internet and try again."
   }
 }

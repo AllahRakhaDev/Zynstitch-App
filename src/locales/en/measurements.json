@@ -90,7 +90,9 @@
   "validation": {
     "required": "This field is required",
     "dateFutureOnly": "Date must be today or in the future",
-    "invalidDate": "Enter a valid date, e.g. 2026-12-25"
+    "invalidDate": "Enter a valid date, e.g. 2026-12-25",
+    "valueTooLong": "Each measurement can be up to 20 characters.",
+    "notesTooLong": "Notes can be up to 1000 characters."
   },
   "confirmDeleteModal": {
     "title": "Delete Measurement",

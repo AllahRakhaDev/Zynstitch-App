@@ -46,7 +46,8 @@
     "downloadStarted": "Download started successfully",
     "downloadFail": "Failed to download file",
     "invalidFileName": "This file name can't be used. Use letters, numbers, spaces and _ - . ( ) only.",
-    "invalidDateRange": "Choose a valid date range: \"To\" must be on or after \"From\"."
+    "invalidDateRange": "Choose a valid date range: \"To\" must be on or after \"From\".",
+    "exportInProgress": "An export of this list is already running. Please wait for it to finish."
   },
   "status": {
     "PROCESSING": "Processing",

@@ -95,10 +95,10 @@ export default function CustomersScreen() {
         return { success: response.success, message: t(response.message, { defaultValue: response.message }), data: response.data };
       }}
       fields={[
-        { key: 'name', label: t('modal.fields.name'), type: 'text', required: true },
+        { key: 'name', label: t('modal.fields.name'), type: 'text', required: true, maxLength: 120 },
         { key: 'phone', label: t('modal.fields.phone'), type: 'phone', required: true, helper: t('modal.phoneHint') },
-        { key: 'address', label: t('modal.fields.address'), type: 'multiline', required: true },
-        { key: 'email', label: t('modal.fields.emailOptional'), type: 'email' },
+        { key: 'address', label: t('modal.fields.address'), type: 'multiline', required: true, maxLength: 500 },
+        { key: 'email', label: t('modal.fields.emailOptional'), type: 'email', maxLength: 254 },
         { key: 'addMeasurementNext', label: t('modal.fields.addMeasurementNext'), type: 'toggle', defaultValue: true, hideOnEdit: true },
       ]}
       columns={[

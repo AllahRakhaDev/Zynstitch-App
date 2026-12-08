@@ -9,7 +9,7 @@ import '@/i18n.config';
 
 import { useTranslation } from 'react-i18next';
 
-import { LoadingScreen } from '@/components/shared/LoadingScreen';
+import { LoadingScreen, OfflineScreen } from '@/components/shared/LoadingScreen';
 import { SlipCaptureProvider } from '@/components/slips/SlipCaptureProvider';
 import { AuthProvider, useSession } from '@/providers/AuthProvider';
 import SnackbarProvider from '@/providers/SnackbarProvider';
@@ -57,11 +57,15 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading, mustChangePin, signOutReason } = useSession();
+  const { session, isLoading, mustChangePin, signOutReason, offline, retrySession } = useSession();
   const { t } = useTranslation('common');
 
   if (isLoading) {
     return <LoadingScreen message={t('startingApp')} />;
+  }
+  // Couldn't reach the server at start-up: say so and offer Retry (not a sign-out).
+  if (offline && !session) {
+    return <OfflineScreen title={t('noConnection.title')} message={t('noConnection.message')} retryLabel={t('retry')} onRetry={retrySession} />;
   }
 
   const signedIn = !!session;

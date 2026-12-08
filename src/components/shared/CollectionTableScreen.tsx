@@ -74,6 +74,8 @@ export type FormField = {
   resolveOption?: (value: string) => Promise<SelectOption | null>;
   /** Fields emptied when this one changes (e.g. the measurement when the customer changes). */
   clears?: string[];
+  /** Most characters that can be typed (the server's limit for this field). */
+  maxLength?: number;
 };
 
 export type SelectOption = { label: string; value: string; description?: string };
@@ -307,7 +309,12 @@ export function CollectionTableScreen({
           return;
         }
         const items = response.items.map((row) => ({ ...row }) as CollectionRow);
-        setRows((current) => (nextPage === 0 ? items : [...current, ...items]));
+        setRows((current) => {
+          if (nextPage === 0) return items;
+          // Pages can shift while scrolling (a record added or removed): never show one twice.
+          const seen = new Set(current.map((row) => row._id));
+          return [...current, ...items.filter((row) => !seen.has(row._id))];
+        });
         setTotal(response.total);
         setPage(nextPage);
       } catch (error) {
@@ -440,7 +447,19 @@ export function CollectionTableScreen({
     return () => subscription.remove();
   }, [closeForm, formOpen]);
 
+  // One save at a time: a double tap (or Enter + tap) can't create the record twice.
+  const savingRef = useRef(false);
   const saveRow = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      await saveRowOnce();
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  const saveRowOnce = async () => {
     const visibleFields = fields.filter((field) => !(editingRow && field.hideOnEdit));
     const missing = visibleFields.find(
       (field) => field.required && field.type !== 'toggle' && !String(formValues[field.key] ?? '').trim(),
@@ -517,6 +536,9 @@ export function CollectionTableScreen({
       setRows((current) => current.filter((item) => item._id !== row._id));
       setTotal((current) => Math.max(0, current - 1));
       showSuccess(t('deletedSuccessfully', { singularTitle }));
+      // Reload from the start: pages shift by one after a delete, and fetching the next
+      // page would otherwise skip a record.
+      void refreshRows();
     };
 
     // Alert.alert is a no-op on web.
@@ -1145,6 +1167,7 @@ function FormFieldInput({
         multiline={field.type === 'multiline'}
         numberOfLines={field.type === 'multiline' ? 3 : 1}
         secureTextEntry={field.type === 'password'}
+        maxLength={field.maxLength}
         autoCapitalize={field.type === 'email' || field.type === 'password' ? 'none' : 'sentences'}
         autoCorrect={field.type !== 'email' && field.type !== 'password'}
       />
