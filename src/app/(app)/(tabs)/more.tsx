@@ -45,7 +45,7 @@ export default function MoreScreen() {
       {sections.map((section) => (
         <View key={section.title} style={styles.section}>
           <Text variant="labelLarge" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-            {t(`common:${section.title}`, section.title)}
+            {t(section.title, { ns: 'common', defaultValue: section.title })}
           </Text>
           <View style={[styles.menuCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
             {section.items.map((item, index) => {

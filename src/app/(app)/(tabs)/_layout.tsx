@@ -212,7 +212,7 @@ export default function AppTabsLayout() {
               {moreSections.map((section) => (
                 <View key={section.title} style={styles.menuSection}>
                   <Text variant="labelLarge" style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-                    {t(`common:${section.title}`, section.title)}
+                    {t(section.title, { ns: 'common', defaultValue: section.title })}
                   </Text>
                   <View style={[styles.menuCard, { borderColor: colors.outline }]}>
                     {section.items.map((item, index) => {
