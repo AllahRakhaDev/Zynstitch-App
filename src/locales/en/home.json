@@ -85,5 +85,10 @@
     "email": "Email",
     "phone": "Phone / WhatsApp",
     "rights": "© {{year}} Zynstitch. All rights reserved."
+  },
+  "website": {
+    "title": "Use it on your computer too",
+    "subtitle": "Open Zynstitch in any web browser and sign in with the same mobile number and PIN. Your customers, measurements and orders are the same on both.",
+    "open": "Open the website"
   }
 }

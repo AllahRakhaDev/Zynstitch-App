@@ -74,8 +74,28 @@ if (__DEV__ && process.env.EXPO_PUBLIC_SUPPORT_PHONE && !supportPhone) {
 const rawSupportEmail = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
 const supportEmail = rawSupportEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawSupportEmail) ? rawSupportEmail : null;
 
+/**
+ * Zynstitch website address, shown on the welcome screen ("Use it on your computer too"),
+ * like the website shows the app download link. Must start with https:// (http:// in
+ * development). Null hides the section.
+ */
+function readWebsiteUrl(value: string | undefined): string | null {
+  const raw = value?.trim().replace(/\/+$/, '');
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' || (__DEV__ && parsed.protocol === 'http:')) return raw;
+  } catch {
+    // fall through
+  }
+  if (__DEV__) console.warn('EXPO_PUBLIC_WEBSITE_URL must be a full https:// address; the website link is hidden.');
+  return null;
+}
+const websiteUrl = readWebsiteUrl(process.env.EXPO_PUBLIC_WEBSITE_URL);
+
 export const env = {
   apiUrl: resolveApiUrl(configuredApiUrl),
   supportPhone,
   supportEmail,
+  websiteUrl,
 } as const;
