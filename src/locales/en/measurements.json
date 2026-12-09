@@ -85,7 +85,8 @@
       "saving": "Saving...",
       "cancel": "Cancel"
     },
-    "measurementNameHint": "e.g. Shalwar Kameez, Winter Suit"
+    "measurementNameHint": "e.g. Shalwar Kameez, Winter Suit",
+    "defaultName": "Suit"
   },
   "validation": {
     "required": "This field is required",

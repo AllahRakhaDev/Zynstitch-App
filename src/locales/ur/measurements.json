@@ -85,7 +85,8 @@
       "saving": "سیو ہو رہا ہے...",
       "cancel": "کینسل"
     },
-    "measurementNameHint": "مثال: شلوار قمیض، سردیوں کا سوٹ"
+    "measurementNameHint": "مثال: شلوار قمیض، سردیوں کا سوٹ",
+    "defaultName": "سوٹ"
   },
   "validation": {
     "required": "یہ لکھنا ضروری ہے",

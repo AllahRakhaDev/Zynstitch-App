@@ -7,7 +7,7 @@ import { SlipActionButtons } from '@/components/slips/SlipActionButtons';
 import { useExportJob } from '@/hooks/use-export-job';
 import type { IMeasurement } from '@/types/measurements.types';
 import { loadCustomerOptions, resolveCustomerOption } from '@/utils/pickerOptions';
-import { todayInput } from '@/utils/format';
+import { defaultMeasurementName, todayInput } from '@/utils/format';
 import { buildMeasurementSlip } from '@/utils/measurementSlip';
 
 const SIZE_FIELDS = [
@@ -47,6 +47,7 @@ export default function MeasurementsScreen() {
       singularTitle={t('singularTitle')}
       entity="measurements"
       onExport={exportJob}
+      exportEntity="measurements"
       exportRangeHint={tCommon('exportRange.by.measurements')}
       titleKey="customerName"
       subtitleKey="measurementName"
@@ -104,7 +105,7 @@ export default function MeasurementsScreen() {
           resolveOption: resolveCustomerOption,
           searchPlaceholder: tc('searchNameOrPhone'),
         },
-        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint'), maxLength: 120 },
+        { key: 'measurementName', label: t('form.measurementName'), type: 'text', required: true, helper: t('form.measurementNameHint'), maxLength: 120, defaultValue: () => defaultMeasurementName(t('form.defaultName')) },
         { key: 'measurementDate', label: t('form.measurementDate'), type: 'date', required: true, defaultValue: todayInput() },
         ...SIZE_FIELDS.map((key) => ({ key, label: t(`form.fields.${key}`), type: 'decimal' as const, maxLength: 20 })),
         {

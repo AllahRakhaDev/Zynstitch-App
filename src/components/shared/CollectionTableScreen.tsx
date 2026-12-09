@@ -36,7 +36,7 @@ import { DateField, useDatePicker } from '@/components/shared/DatePicker';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSnackbar } from '@/providers/SnackbarProvider';
-import { EXPORT_FILE_NAME_MAX, exportBaseName, isValidExportFileName } from '@/utils/exportFileName';
+import { EXPORT_FILE_NAME_MAX, defaultExportBaseName, exportBaseName, isValidExportFileName } from '@/utils/exportFileName';
 import { addDaysToInput, formatDisplayDate, formatDisplayDateTime, formatMoney, formatOrderNumber, toInputDate, todayInput } from '@/utils/format';
 import { normalizePhone } from '@/utils/account';
 
@@ -52,7 +52,8 @@ export type FormField = {
   type?: 'text' | 'multiline' | 'phone' | 'email' | 'number' | 'decimal' | 'date' | 'password' | 'select' | 'toggle';
   required?: boolean;
   hideOnEdit?: boolean;
-  defaultValue?: string | boolean;
+  /** Starting value for a new record; a function is called each time the form opens (e.g. a name with the time). */
+  defaultValue?: string | boolean | (() => string | boolean);
   options?: { label: string; value: string; description?: string }[];
   /** Options that depend on other values in the form (e.g. measurements of the chosen customer). */
   getOptions?: (values: Record<string, string | boolean>) => { label: string; value: string; description?: string }[];
@@ -148,8 +149,8 @@ type Props = {
   /** Required when `canDelete` is on. */
   deleteRowRemote?: (id: string) => Promise<RemoteMutationResult>;
   /**
-   * Server-side export (creates an export job). When set, Export asks for an
-   * optional file name instead of sharing a CSV of the visible rows.
+   * Server-side export (creates an export job). When set, Export asks for a
+   * file name (filled in already) instead of sharing a CSV of the visible rows.
    */
   onExport?: (
     fileName?: string,
@@ -157,6 +158,8 @@ type Props = {
   ) => Promise<{ success: boolean; message: string }>;
   /** Which date the export's From / To uses, e.g. "By order date". */
   exportRangeHint?: string;
+  /** Start of the suggested export file name, e.g. `customers` → `customers_2026-12-09_22-15`. */
+  exportEntity?: string;
   /** Show a refresh button. */
   canRefresh?: boolean;
   /** Extra buttons rendered next to Export / Add. */
@@ -211,6 +214,7 @@ export function CollectionTableScreen({
   deleteRowRemote,
   onExport,
   exportRangeHint,
+  exportEntity,
   canRefresh = false,
   headerActions,
   filters,
@@ -355,7 +359,7 @@ export function CollectionTableScreen({
       setFormError(null);
       setFormValues({
         ...Object.fromEntries(
-          fields.map((field) => [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')]),
+          fields.map((field) => [field.key, fieldDefault(field)]),
         ),
         ...prefill,
       });
@@ -410,7 +414,7 @@ export function CollectionTableScreen({
           .map((field) => {
             const value = row[field.key];
             if (typeof value === 'boolean') return [field.key, value];
-            if (value === undefined || value === null) return [field.key, field.defaultValue ?? (field.type === 'toggle' ? false : '')];
+            if (value === undefined || value === null) return [field.key, fieldDefault(field)];
             if (field.type === 'date') return [field.key, toInputDate(value)];
             return [field.key, String(value)];
           }),
@@ -580,6 +584,8 @@ export function CollectionTableScreen({
 
   const exportRows = async () => {
     if (onExport) {
+      // Start with a ready name; the owner can keep it or type another.
+      setExportFileName(exportEntity ? defaultExportBaseName(exportEntity) : '');
       setExportDialogVisible(true);
       return;
     }
@@ -1068,6 +1074,12 @@ export function CollectionTableScreen({
 }
 
 /** Quick export ranges: all dates, this month (to today), last month. */
+/** A field's starting value for a new record. */
+function fieldDefault(field: { type?: string; defaultValue?: string | boolean | (() => string | boolean) }) {
+  const value = typeof field.defaultValue === 'function' ? field.defaultValue() : field.defaultValue;
+  return value ?? (field.type === 'toggle' ? false : '');
+}
+
 function exportRangePresets() {
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
