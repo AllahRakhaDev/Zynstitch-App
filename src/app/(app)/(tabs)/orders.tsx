@@ -50,6 +50,7 @@ export default function OrdersScreen() {
       entity="orders"
       showBack={false}
       onExport={exportJob}
+      exportEntity="orders"
       exportRangeHint={tCommon('exportRange.by.orders')}
       canRefresh
       loadRows={loadOrders}

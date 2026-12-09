@@ -35,6 +35,7 @@ export default function CustomersScreen() {
       entity="customers"
       showBack={false}
       onExport={exportJob}
+      exportEntity="customers"
       exportRangeHint={tCommon('exportRange.by.customers')}
       canRefresh
       loadRows={loadCustomers}

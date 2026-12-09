@@ -31,6 +31,13 @@ export function formatDisplayDateTime(value: unknown): string {
   return `${formatDisplayDate(date)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/**
+ * Name a new measurement starts with, e.g. `Suit Dec 09, 2026 22:15` (the time keeps it different each time).
+ * The date starts with the month so it stays in one piece next to an Urdu word (`سوٹ Dec 09, 2026 22:15`).
+ */
+export const defaultMeasurementName = (word: string, now = new Date()) =>
+  `${word} ${MONTHS[now.getMonth()]} ${pad(now.getDate())}, ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
 /** Value for a date input: `YYYY-MM-DD` in local time. */
 export function toInputDate(value: unknown): string {
   const date = toDate(value);
