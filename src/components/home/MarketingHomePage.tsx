@@ -5,6 +5,7 @@ import { HomeContact } from '@/components/home/HomeContact';
 import { HomeFeatures } from '@/components/home/HomeFeatures';
 import { HomeFooter } from '@/components/home/HomeFooter';
 import { HomeHeroSlider } from '@/components/home/HomeHeroSlider';
+import { HomeWebsite } from '@/components/home/HomeWebsite';
 import { useTheme } from '@/hooks/use-theme';
 
 export function MarketingHomePage() {
@@ -26,6 +27,7 @@ export function MarketingHomePage() {
         }}
       />
       <HomeFeatures />
+      <HomeWebsite />
       <View
         onLayout={(event) => {
           contactY.current = event.nativeEvent.layout.y;
