@@ -12,6 +12,8 @@ import { formatAccessDay } from '@/utils/account';
 type Props = {
   access: UserAccess | null | undefined;
   style?: StyleProp<ViewStyle>;
+  /** Keep the dashboard focused on access that needs attention. */
+  hideWhenMoreThanDaysLeft?: number;
 };
 
 /**
@@ -19,7 +21,7 @@ type Props = {
  * computed in `user.access` (Pakistan days); never works anything out itself
  * and never shows plan, price, billing cycle or grace days.
  */
-export function AccessExpiryCard({ access, style }: Props) {
+export function AccessExpiryCard({ access, style, hideWhenMoreThanDaysLeft }: Props) {
   const { t } = useTranslation('users');
   const colors = useTheme();
   // Nothing to show when the server didn't send a usable expiry (never crash the dashboard).
@@ -28,6 +30,8 @@ export function AccessExpiryCard({ access, style }: Props) {
   const date = formatAccessDay(access.validUntilDay);
   const { daysLeft } = access;
   const overdue = access.overdue || daysLeft < 0;
+
+  if (!overdue && hideWhenMoreThanDaysLeft !== undefined && daysLeft > hideWhenMoreThanDaysLeft) return null;
 
   let text: string;
   if (overdue) {
@@ -40,10 +44,10 @@ export function AccessExpiryCard({ access, style }: Props) {
     text = `${until} · ${left}`;
   }
 
-  const urgent = overdue || daysLeft <= 5;
+  const urgent = overdue || daysLeft <= 2;
   const tone = urgent
     ? { color: colors.error, background: colors.errorContainer, icon: 'alert-circle-outline' as const }
-    : daysLeft <= 15
+    : daysLeft <= 5
       ? { color: colors.warning, background: colors.warningContainer, icon: 'clock-alert-outline' as const }
       : { color: colors.success, background: colors.successContainer, icon: 'check-circle-outline' as const };
 

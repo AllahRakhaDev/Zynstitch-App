@@ -165,7 +165,7 @@ export default function DashboardScreen() {
         </Pressable>
       </View>
 
-      <AccessExpiryCard access={user?.access} />
+      <AccessExpiryCard access={user?.access} hideWhenMoreThanDaysLeft={5} />
 
       {error ? (
         <View style={[styles.errorCard, { backgroundColor: colors.errorContainer }]}>
