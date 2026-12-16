@@ -49,6 +49,7 @@ export default function OrdersScreen() {
       singularTitle={t('singularTitle')}
       entity="orders"
       showBack={false}
+      topSafeArea={false}
       onExport={exportJob}
       exportEntity="orders"
       exportRangeHint={tCommon('exportRange.by.orders')}

@@ -43,7 +43,7 @@ export default function AppTabsLayout() {
     }).start();
   }, [drawerVisible, drawerProgress]);
 
-  const optionsFor = (item: (typeof BOTTOM_TABS)[number], more = false) => ({
+  const optionsFor = (item: (typeof BOTTOM_TABS)[number]) => ({
     title: t(`sidebar.${item.label}`),
     tabBarAccessibilityLabel: t(`sidebar.${item.label}`),
     // Labels always visible: icons alone are hard to recognise for many users.
@@ -52,8 +52,8 @@ export default function AppTabsLayout() {
         numberOfLines={1}
         style={[
           styles.tabLabelText,
-          { color: focused || (more && drawerVisible) ? colors.primary : colors.textSecondary },
-          (focused || (more && drawerVisible)) && styles.tabLabelActive,
+          { color: focused ? colors.primary : colors.textSecondary },
+          focused && styles.tabLabelActive,
         ]}
       >
         {t(`sidebar.${item.label}`)}
@@ -63,7 +63,7 @@ export default function AppTabsLayout() {
       <MaterialCommunityIcons
         name={item.icon}
         size={size}
-        color={focused || (more && drawerVisible) ? colors.primary : colors.textSecondary}
+        color={focused ? colors.primary : colors.textSecondary}
       />
     ),
   });
@@ -93,7 +93,28 @@ export default function AppTabsLayout() {
   };
 
   return (
-    <>
+    <View style={[styles.app, { backgroundColor: colors.background }]}>
+      <SafeAreaView edges={['top']} style={[styles.topBar, { backgroundColor: colors.surface, borderBottomColor: colors.outline }]}>
+        <View style={styles.topBarRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('sidebar.More')}
+            onPress={() => setDrawerVisible(true)}
+            hitSlop={{ top: 14, right: 12, bottom: 14, left: 12 }}
+            pressRetentionOffset={{ top: 28, right: 20, bottom: 28, left: 20 }}
+            style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
+          >
+            <MaterialCommunityIcons name="menu" size={30} color={colors.primary} />
+          </Pressable>
+          <View pointerEvents="none" style={styles.brandOverlay}>
+            <Text variant="titleLarge" numberOfLines={1} style={[styles.brandTitle, { color: colors.primary }]}>
+              Zynstitch
+            </Text>
+          </View>
+          <View style={styles.headerBalance} />
+        </View>
+      </SafeAreaView>
+
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -117,16 +138,8 @@ export default function AppTabsLayout() {
         <Tabs.Screen name="index" options={optionsFor(BOTTOM_TABS[0])} />
         <Tabs.Screen name="customers" options={optionsFor(BOTTOM_TABS[1])} />
         <Tabs.Screen name="orders" options={optionsFor(BOTTOM_TABS[2])} />
-        <Tabs.Screen
-          name="more"
-          options={optionsFor(BOTTOM_TABS[3], true)}
-          listeners={{
-            tabPress: (event) => {
-              event.preventDefault();
-              setDrawerVisible(true);
-            },
-          }}
-        />
+        <Tabs.Screen name="measurements" options={optionsFor(BOTTOM_TABS[3])} />
+        <Tabs.Screen name="more" options={{ href: null }} />
       </Tabs>
 
       <Modal
@@ -272,20 +285,56 @@ export default function AppTabsLayout() {
           </Animated.View>
         </View>
       </Modal>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  app: {
+    flex: 1,
+  },
+  topBar: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  topBarRow: {
+    position: 'relative',
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.three,
+  },
+  moreButton: {
+    width: 64,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTitle: {
+    textAlign: 'center',
+    fontWeight: '800',
+  },
+  brandOverlay: {
+    ...StyleSheet.absoluteFill,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerBalance: {
+    width: 64,
+  },
   tabItem: {
     minHeight: 48,
     paddingVertical: 2,
+    minWidth: 0,
+    flex: 1,
   },
   tabLabel: {
     marginTop: 2,
   },
   tabLabelText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '500',
   },
   tabLabelActive: {

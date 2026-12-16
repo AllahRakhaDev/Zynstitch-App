@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Text } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchDashboardStats } from '@/api';
 import { AccessExpiryCard } from '@/components/shared/AccessExpiryCard';
@@ -31,7 +30,6 @@ const CHART_HEIGHT = 120;
 export default function DashboardScreen() {
   const { t } = useTranslation(['common', 'dashboard', 'orders']);
   const colors = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, refreshUser } = useSession();
   const [loading, setLoading] = useState(true);
@@ -147,7 +145,7 @@ export default function DashboardScreen() {
   return (
     <ScrollView
       style={[styles.page, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.three }]}
+      contentContainerStyle={[styles.content, { paddingTop: Spacing.three }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <View style={styles.header}>

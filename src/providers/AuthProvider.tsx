@@ -16,7 +16,7 @@ import {
   logout as logoutRequest,
   OFFLINE_CODE,
 } from '@/api';
-import type { AccessDeniedCode, IUserProfile, LoginFormValues } from '@/types/users.types';
+import type { AccessDeniedCode, IUserProfile, LoginFormValues, UserAccess } from '@/types/users.types';
 import { ACCESS_DENIED_MESSAGES, isAccessDeniedCode } from '@/utils/account';
 
 type AuthContextValue = {
@@ -34,7 +34,7 @@ type AuthContextValue = {
   signOutReason: string | null;
   signIn: (
     values: LoginFormValues,
-  ) => Promise<{ success: boolean; message: string; code?: string; mustChangePin?: boolean }>;
+  ) => Promise<{ success: boolean; message: string; code?: string; mustChangePin?: boolean; access?: UserAccess | null }>;
   signOut: () => Promise<void>;
   /** Reloads the signed-in profile and current access expiry from the backend. */
   refreshUser: () => Promise<void>;
@@ -141,6 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       success: true,
       message: response.message,
       mustChangePin: Boolean(response.data.mustChangePassword),
+      access: response.data.access,
     };
   }, []);
 

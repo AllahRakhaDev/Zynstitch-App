@@ -46,6 +46,8 @@ export default function MeasurementsScreen() {
       title={t('title')}
       singularTitle={t('singularTitle')}
       entity="measurements"
+      showBack={false}
+      topSafeArea={false}
       onExport={exportJob}
       exportEntity="measurements"
       exportRangeHint={tCommon('exportRange.by.measurements')}

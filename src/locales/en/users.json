@@ -115,7 +115,8 @@
       "dayLeft": "1 day left",
       "expiresToday": "Expires today ({{date}})",
       "overdue": "Payment overdue since {{date}}. Please renew now to avoid interruption.",
-      "renew": "Renew / contact Zynstitch support"
+      "renew": "Renew / contact Zynstitch support",
+      "dismiss": "Dismiss access notice"
     }
   },
   "serviceMessages": {

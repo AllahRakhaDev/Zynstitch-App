@@ -5,7 +5,7 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export type AppMenuItem = {
   label: string;
-  href: '/measurements' | '/jobs' | '/profile';
+  href: '/jobs' | '/profile';
   icon: IconName;
 };
 
@@ -30,7 +30,7 @@ export const BOTTOM_TABS = [
   { label: 'Dashboard', href: '/', icon: 'view-dashboard-outline' },
   { label: 'Customers', href: '/customers', icon: 'account-group' },
   { label: 'Orders', href: '/orders', icon: 'package-variant' },
-  { label: 'More', href: '/more', icon: 'menu' },
+  { label: 'Measurements', href: '/measurements', icon: 'ruler' },
 ] as const satisfies readonly { label: string; href: string; icon: IconName }[];
 
 export const MORE_MENU_SECTIONS: readonly {
@@ -40,7 +40,6 @@ export const MORE_MENU_SECTIONS: readonly {
   {
     title: 'Main navigation',
     items: [
-      { label: 'Measurements', href: '/measurements', icon: 'ruler' },
       { label: 'Jobs', href: '/jobs', icon: 'briefcase' },
     ],
   },

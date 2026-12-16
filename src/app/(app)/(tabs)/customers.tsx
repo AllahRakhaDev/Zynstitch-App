@@ -34,6 +34,7 @@ export default function CustomersScreen() {
       singularTitle={t('singularTitle')}
       entity="customers"
       showBack={false}
+      topSafeArea={false}
       onExport={exportJob}
       exportEntity="customers"
       exportRangeHint={tCommon('exportRange.by.customers')}

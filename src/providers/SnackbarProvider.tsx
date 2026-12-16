@@ -30,7 +30,7 @@ export function useSnackbar() {
   return context;
 }
 
-const DURATION = { success: 2500, info: 3500, error: 5000 } as const;
+const DURATION = { success: 2500, info: 7000, error: 5000 } as const;
 const COLORS = { success: '#2e7d32', info: '#37474f', error: '#b3261e' } as const;
 
 /**
@@ -73,9 +73,11 @@ export default function SnackbarProvider({ children }: { children: ReactNode }) 
             visible={toast.visible}
             onDismiss={hide}
             duration={DURATION[toast.kind]}
-            onIconPress={hide}
-            icon="close"
-            iconAccessibilityLabel={i18n.t('common:close', { defaultValue: 'Close' })}
+            action={{
+              label: i18n.t('common:close', { defaultValue: 'Close' }),
+              onPress: hide,
+              accessibilityLabel: i18n.t('common:close', { defaultValue: 'Close' }),
+            }}
             wrapperStyle={[styles.wrapper, { top: insets.top + 8 }]}
             style={[styles.toast, { backgroundColor: COLORS[toast.kind] }]}
             theme={{ colors: { inverseOnSurface: '#ffffff', inverseSurface: COLORS[toast.kind] } }}

@@ -122,6 +122,8 @@ type Props = {
   canView?: boolean;
   /** Tab roots have nowhere to go back to, so they hide the back arrow. */
   showBack?: boolean;
+  /** Set false when a parent app header already handles the top safe area. */
+  topSafeArea?: boolean;
   renderExtraActions?: (row: CollectionRow) => React.ReactNode;
   /** Extra content under the fields on the details page (e.g. a customer's measurements). */
   renderDetailsExtra?: (row: CollectionRow) => React.ReactNode;
@@ -205,6 +207,7 @@ export function CollectionTableScreen({
   canDelete = true,
   canView = true,
   showBack = true,
+  topSafeArea = true,
   prepareRow,
   renderExtraActions,
   renderDetailsExtra,
@@ -848,7 +851,7 @@ export function CollectionTableScreen({
   const visibleFields = fields.filter((field) => !(editingRow && field.hideOnEdit));
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: topSafeArea ? insets.top : 0 }]}>
       <FlatList
         key={`cols-${numColumns}`}
         data={filteredRows}
@@ -882,7 +885,7 @@ export function CollectionTableScreen({
 
       <Portal>
         {formOpen ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: topSafeArea ? insets.top : 0 }]}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
               <View style={[styles.sheetHeader, { borderBottomColor: colors.outline, backgroundColor: colors.surface }]}>
                 <IconButton icon="close" size={24} onPress={closeForm} accessibilityLabel={t('close')} disabled={saving} />
@@ -1015,7 +1018,7 @@ export function CollectionTableScreen({
         {datePicker.element}
 
         {viewingRow ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, paddingTop: topSafeArea ? insets.top : 0 }]}>
             <View style={[styles.sheetHeader, { borderBottomColor: colors.outline, backgroundColor: colors.surface }]}>
               <IconButton icon="arrow-left" size={24} onPress={() => setViewingRow(null)} accessibilityLabel={t('close')} />
               <View style={styles.flex}>

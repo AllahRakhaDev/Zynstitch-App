@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text } from 'react-native-paper';
+import { IconButton, Text } from 'react-native-paper';
 
 import { SupportContact } from '@/components/shared/SupportContact';
 import { Spacing } from '@/constants/theme';
@@ -27,6 +27,7 @@ export function AccessExpiryCard({ access, style, hideWhenMoreThanDaysLeft }: Pr
   const { t } = useTranslation('users');
   const colors = useTheme();
   const [today, setToday] = useState(() => pakistanToday());
+  const [dismissedExpiryDay, setDismissedExpiryDay] = useState<string | null>(null);
 
   // Recalculate at least once a minute so the warning threshold changes at
   // Pakistan midnight even when the dashboard stays mounted all day.
@@ -37,6 +38,7 @@ export function AccessExpiryCard({ access, style, hideWhenMoreThanDaysLeft }: Pr
 
   // Nothing to show when the server didn't send a usable expiry (never crash the dashboard).
   if (!access || !access.validUntilDay) return null;
+  if (dismissedExpiryDay === access.validUntilDay) return null;
 
   const date = formatAccessDay(access.validUntilDay);
   const daysLeft = accessDaysLeft(access.validUntilDay, today);
@@ -67,9 +69,16 @@ export function AccessExpiryCard({ access, style, hideWhenMoreThanDaysLeft }: Pr
     <View style={[styles.card, { backgroundColor: tone.background, borderColor: tone.color }, style]}>
       <View style={styles.header}>
         <MaterialCommunityIcons name={tone.icon} size={20} color={tone.color} />
-        <Text variant="titleSmall" style={[styles.title, { color: tone.color }]}>
+        <Text variant="titleSmall" numberOfLines={1} style={[styles.title, { color: tone.color }]}>
           {t('profile.access.title')}
         </Text>
+        <IconButton
+          icon="close"
+          size={18}
+          onPress={() => setDismissedExpiryDay(access.validUntilDay)}
+          accessibilityLabel={t('profile.access.dismiss')}
+          style={styles.dismissButton}
+        />
       </View>
       <Text variant="bodyMedium" style={{ color: colors.text }}>
         {text}
@@ -99,7 +108,11 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   title: {
+    flex: 1,
     fontWeight: '700',
+  },
+  dismissButton: {
+    margin: -8,
   },
   support: {
     justifyContent: 'flex-start',

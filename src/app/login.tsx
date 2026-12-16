@@ -12,14 +12,14 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/providers/AuthProvider';
 import { useSnackbar } from '@/providers/SnackbarProvider';
-import { isAccessDeniedCode } from '@/utils/account';
+import { accessDaysLeft, formatAccessDay, isAccessDeniedCode } from '@/utils/account';
 import { getLoginSchema } from '@/validators/auth.validations';
 
 export default function LoginScreen() {
   const { t } = useTranslation('users');
   const colors = useTheme();
   const { signIn, signOutReason } = useSession();
-  const { showSuccess } = useSnackbar();
+  const { showSuccess, showInfo } = useSnackbar();
   // Error from the last sign-in attempt (i18n key) and whether it is an account denial.
   const [loginError, setLoginError] = useState<{ message: string; denied: boolean } | null>(null);
 
@@ -45,7 +45,19 @@ export default function LoginScreen() {
         router.replace('/set-pin');
         return;
       }
-      showSuccess(result.message);
+      const access = result.access;
+      const daysLeft = access ? accessDaysLeft(access.validUntilDay) : null;
+      if (access && daysLeft !== null && daysLeft <= 5) {
+        const date = formatAccessDay(access.validUntilDay);
+        const accessMessage = daysLeft < 0
+          ? t('profile.access.overdue', { date })
+          : daysLeft === 0
+            ? t('profile.access.expiresToday', { date })
+            : `${t(access.isTrial ? 'profile.access.trialUntil' : 'profile.access.validUntil', { date })} · ${daysLeft === 1 ? t('profile.access.dayLeft') : t('profile.access.daysLeft', { count: daysLeft })}`;
+        showInfo(accessMessage);
+      } else {
+        showSuccess(result.message);
+      }
       router.replace('/');
     },
   });

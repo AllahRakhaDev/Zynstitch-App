@@ -23,7 +23,6 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="measurements" />
       <Stack.Screen name="jobs" options={{ title: t('sidebar.Jobs') }} />
       <Stack.Screen name="profile" options={{ title: t('sidebarUserMenu.profile') }} />
     </Stack>
