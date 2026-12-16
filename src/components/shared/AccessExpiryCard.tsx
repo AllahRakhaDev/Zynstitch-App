@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 
@@ -7,7 +8,7 @@ import { SupportContact } from '@/components/shared/SupportContact';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { UserAccess } from '@/types/users.types';
-import { formatAccessDay } from '@/utils/account';
+import { accessDaysLeft, formatAccessDay, pakistanToday } from '@/utils/account';
 
 type Props = {
   access: UserAccess | null | undefined;
@@ -18,18 +19,29 @@ type Props = {
 
 /**
  * How long the owner's Zynstitch access lasts. Shows only what the backend
- * computed in `user.access` (Pakistan days); never works anything out itself
- * and never shows plan, price, billing cycle or grace days.
+ * expiry in `user.access`, counting Pakistan calendar days locally so the
+ * dashboard stays current at midnight. Never shows plan, price, billing cycle
+ * or grace days.
  */
 export function AccessExpiryCard({ access, style, hideWhenMoreThanDaysLeft }: Props) {
   const { t } = useTranslation('users');
   const colors = useTheme();
+  const [today, setToday] = useState(() => pakistanToday());
+
+  // Recalculate at least once a minute so the warning threshold changes at
+  // Pakistan midnight even when the dashboard stays mounted all day.
+  useEffect(() => {
+    const timer = setInterval(() => setToday(pakistanToday()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Nothing to show when the server didn't send a usable expiry (never crash the dashboard).
-  if (!access || typeof access.daysLeft !== 'number' || !Number.isFinite(access.daysLeft)) return null;
+  if (!access || !access.validUntilDay) return null;
 
   const date = formatAccessDay(access.validUntilDay);
-  const { daysLeft } = access;
-  const overdue = access.overdue || daysLeft < 0;
+  const daysLeft = accessDaysLeft(access.validUntilDay, today);
+  if (daysLeft === null) return null;
+  const overdue = daysLeft < 0;
 
   if (!overdue && hideWhenMoreThanDaysLeft !== undefined && daysLeft > hideWhenMoreThanDaysLeft) return null;
 

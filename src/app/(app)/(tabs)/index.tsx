@@ -33,7 +33,7 @@ export default function DashboardScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user } = useSession();
+  const { user, refreshUser } = useSession();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -54,19 +54,19 @@ export default function DashboardScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadOverview().finally(() => {
+      void Promise.all([loadOverview(), refreshUser()]).finally(() => {
         if (active) setLoading(false);
       });
       return () => {
         active = false;
       };
-    }, [loadOverview]),
+    }, [loadOverview, refreshUser]),
   );
 
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await loadOverview();
+      await Promise.all([loadOverview(), refreshUser()]);
     } finally {
       setRefreshing(false);
     }

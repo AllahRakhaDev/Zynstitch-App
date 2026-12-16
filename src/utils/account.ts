@@ -85,3 +85,26 @@ export function formatAccessDay(day?: string | null): string {
   if (!month) return String(day);
   return `${match[3]} ${month} ${match[1]}`;
 }
+
+/** Current calendar day in Pakistan, independent of the device's timezone. */
+export function pakistanToday(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Karachi',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
+/** Calendar days remaining until the Pakistan expiry day (inclusive). */
+export function accessDaysLeft(validUntilDay: string, today = pakistanToday()): number | null {
+  const expiry = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(validUntilDay);
+  const current = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(today);
+  if (!expiry || !current) return null;
+
+  const expiryTime = Date.UTC(Number(expiry[1]), Number(expiry[2]) - 1, Number(expiry[3]));
+  const currentTime = Date.UTC(Number(current[1]), Number(current[2]) - 1, Number(current[3]));
+  return Math.round((expiryTime - currentTime) / 86_400_000);
+}

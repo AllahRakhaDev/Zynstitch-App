@@ -36,6 +36,8 @@ type AuthContextValue = {
     values: LoginFormValues,
   ) => Promise<{ success: boolean; message: string; code?: string; mustChangePin?: boolean }>;
   signOut: () => Promise<void>;
+  /** Reloads the signed-in profile and current access expiry from the backend. */
+  refreshUser: () => Promise<void>;
   updateUser: (profile: IUserProfile) => void;
   /** True when the start-up session check couldn't reach the server (shown as "No connection"). */
   offline: boolean;
@@ -154,6 +156,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setUser(profile);
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const response = await fetchCurrentUser();
+    if (response.success && response.data) setUser(response.data);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session: user?.id ?? null,
@@ -164,11 +171,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       signOutReason,
       signIn,
       signOut,
+      refreshUser,
       updateUser,
       offline,
       retrySession,
     }),
-    [user, isLoading, signOutReason, signIn, signOut, updateUser, offline, retrySession],
+    [user, isLoading, signOutReason, signIn, signOut, refreshUser, updateUser, offline, retrySession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
